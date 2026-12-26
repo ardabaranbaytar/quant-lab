@@ -1,1 +1,12 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><defs><clipPath id="flask"><path d="M14 5.2V13L7 24.3Q5.9 27.2 9 27.2H23Q26.1 27.2 25 24.3L18 13V5.2Z"/></clipPath></defs><rect width="32" height="32" rx="7" fill="#1a1a19"/><path d="M4 25L10.5 21.5L14.5 23L19.5 17.8L22.8 20L28 16.5V30H4Z" fill="#3987e5" clip-path="url(#flask)"/><path d="M14 5.2V13L7 24.3Q5.9 27.2 9 27.2H23Q26.1 27.2 25 24.3L18 13V5.2M12.2 5.2H19.8" fill="none" stroke="#f3f4f6" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- An iceberg: the part a backtest shows, and the larger part under the waterline. -->
+  <rect width="64" height="64" rx="15" fill="#0b1b36"/>
+  <path fill="#ffffff" d="M33 5 24 17 20 26h12z"/>
+  <path fill="#a9c9f5" d="M33 5 32 26h13l-6-11z"/>
+  <path fill="#4d93ea" d="M11 30h21l-6 15-9 4z"/>
+  <path fill="#2f74cf" d="M32 30h22L44 42l-18 3z"/>
+  <path fill="#1f55a3" d="m17 49 9-4 5 15z"/>
+  <path fill="#163f7d" d="m26 45 18-3-4 10-9 8z"/>
+  <path fill="#0f2f62" d="m54 30-6 17-8 5 4-10z"/>
+  <rect x="4" y="27.2" width="56" height="1.6" fill="#7fd4ff"/>
+</svg>
