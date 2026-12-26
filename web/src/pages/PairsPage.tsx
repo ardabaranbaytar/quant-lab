@@ -157,8 +157,7 @@ export function PairsPage() {
         {!rows && !loading && (
           <Card>
             <div className="py-16 text-center">
-              <h1 className="text-xl font-semibold text-ink">{t.pairs.emptyTitle}</h1>
-              <p className="mx-auto mt-2 max-w-md text-sm text-ink-2">{t.pairs.emptyText}</p>
+              <h2 className="font-serif text-xl font-semibold text-ink">{t.pairs.emptyTitle}</h2>
             </div>
           </Card>
         )}

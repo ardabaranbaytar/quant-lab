@@ -5,7 +5,7 @@ from __future__ import annotations
 import math
 import re
 from datetime import date, datetime
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
@@ -251,3 +251,172 @@ class BotStatus(BaseModel):
     pairs: list[str]
     open_pairs: list[BotOpenPair]
     config: dict[str, Any]
+
+
+# ------------------------------------------------------------- research
+# Mirrors reports/research.json, written by `python -m studies.research`.
+
+
+class ResearchMeta(BaseModel):
+    generated_at: str
+    data_start: str
+    data_end: str
+    trading_start: str
+    trading_end: str
+    n_tickers: int
+
+
+class ResearchVariantSpec(BaseModel):
+    id: str
+    correction: Literal["none", "bh", "bonferroni"]
+    monitor: bool
+
+
+class ResearchProtocol(BaseModel):
+    formation_days: int
+    trading_days: int
+    top_k: int
+    max_pvalue: float
+    half_life_range: list[float]
+    max_pairs_per_stock: int
+    entry_z: float
+    exit_z: float
+    stop_z: float | None
+    cost_rate: float
+    alpha: float
+    delisting_writedown: float
+    primary: str
+    variants: list[ResearchVariantSpec]
+
+
+class ResearchVariant(BaseModel):
+    id: str
+    correction: Literal["none", "bh", "bonferroni"]
+    monitor: bool
+    risk_exits: int
+    sharpe_net: float | None
+    sharpe_net_ci: list[float | None]
+    sharpe_gross: float | None
+    cagr: float | None
+    total_return: float | None
+    volatility: float | None
+    max_drawdown: float | None
+    beta_to_spy: float | None
+    avg_gross_exposure: float | None
+    annual_turnover: float | None
+    yearly: dict[str, float | None]
+    equity: list[float | None]  # weekly, aligned with ResearchReport.dates
+
+
+class ResearchBenchmark(BaseModel):
+    id: str
+    sharpe_net: float | None
+    cagr: float | None
+    max_drawdown: float | None
+    total_return: float | None
+    yearly: dict[str, float | None]
+    equity: list[float | None]
+
+
+class ResearchPairPeriod(BaseModel):
+    period_start: str
+    n_tested: int
+    n_raw: int
+    n_bh: int
+    n_bonferroni: int
+    n_selected_raw: int
+    n_selected_bh: int
+    raw_selected_not_bh: int
+
+
+class ResearchPairSummary(BaseModel):
+    n_periods: int
+    avg_tested: float | None
+    avg_by_luck_alone: float | None
+    avg_raw: float | None
+    avg_bh: float | None
+    avg_bonferroni: float | None
+    avg_selected_raw: float | None
+    avg_selected_bh: float | None
+    periods_without_bh_pairs: int
+    share_raw_selected_not_bh: float | None
+
+
+class ResearchPairs(BaseModel):
+    periods: list[ResearchPairPeriod]
+    summary: ResearchPairSummary
+
+
+class ResearchCoverage(BaseModel):
+    avg_members_tradable: float | None
+    min_members_tradable: float | None
+
+
+class ResearchReport(BaseModel):
+    meta: ResearchMeta
+    protocol: ResearchProtocol
+    dates: list[str]
+    variants: list[ResearchVariant]
+    benchmark: ResearchBenchmark
+    pairs: ResearchPairs
+    coverage: ResearchCoverage
+    verdict: Literal["edge", "no_evidence", "negative", "no_trades"]
+
+
+class ResearchExtended(BaseModel):
+    """reports/research_extended.json (python -m studies.research_extended).
+
+    Typed at the top level only: the sections are wide tables the Research page reads as they are.
+    """
+
+    meta: dict[str, Any]
+    protocol: dict[str, Any]
+    dates: list[str]
+    variants: list[dict[str, Any]]
+    benchmark: dict[str, Any]
+    overlap: dict[str, Any]
+    depth: list[dict[str, Any]]
+    bootstrap: list[dict[str, Any]]
+    grid: dict[str, Any]
+    live: dict[str, Any]
+
+
+class ResearchPairsReport(BaseModel):
+    """reports/research_pairs.json (python -m studies.research_pairs): what each pair did, by period."""
+
+    meta: dict[str, Any]
+    protocol: dict[str, Any]
+    variants: list[dict[str, Any]]
+
+
+class ResearchHistoryReport(BaseModel):
+    """reports/research_history.json (python -m studies.research_history): the rules on the longest free history, by era."""
+
+    meta: dict[str, Any]
+    protocol: dict[str, Any]
+    coverage: list[dict[str, Any]]
+    rules: list[dict[str, Any]]
+    check: dict[str, Any]
+
+
+class ResearchChecksReport(BaseModel):
+    """reports/research_checks.json (python -m studies.research_checks): method, position, risk, trade and threshold checks."""
+
+    meta: dict[str, Any]
+    protocol: dict[str, Any]
+    runs: list[dict[str, Any]]
+    benchmark: dict[str, Any]
+    overlaps: list[dict[str, Any]]
+    tests: dict[str, Any]
+
+
+class ResearchDiagnosticsReport(BaseModel):
+    """reports/research_diagnostics.json (python -m studies.research_diagnostics): which pairs work and when."""
+
+    meta: dict[str, Any]
+    protocol: dict[str, Any]
+    quality: dict[str, Any]
+    variants: list[dict[str, Any]]
+    benchmark: dict[str, Any]
+    sector_vol: dict[str, Any]
+    sub_industry: dict[str, Any]

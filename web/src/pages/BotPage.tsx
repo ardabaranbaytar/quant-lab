@@ -148,12 +148,12 @@ export function BotPage() {
         <>
           <StatusPanel status={data.status} equity={data.equity} events={data.events} />
           <EquityCard points={data.equity} capital={data.status.config.capital} />
-          <div className="grid gap-5 lg:grid-cols-2">
+          <div className="grid grid-cols-[minmax(0,1fr)] gap-5 *:min-w-0 lg:grid-cols-2">
             <OpenBookCard status={data.status} />
             <ConfigCard config={data.status.config} />
           </div>
           {/* Wide: the two long lists sit side by side instead of one under the other. */}
-          <div className="grid items-start gap-5 @6xl:grid-cols-2">
+          <div className="grid items-start gap-5 *:min-w-0 grid-cols-[minmax(0,1fr)] @6xl:grid-cols-2">
             <EventsCard events={data.events} />
             <FillsCard fills={data.fills} />
           </div>

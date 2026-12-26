@@ -1,0 +1,1807 @@
+{
+ "meta": {
+  "generated_at": "2026-10-31T15:21:20+00:00",
+  "data_end": "2025-12-31",
+  "trading_start": "2013-01-04",
+  "trading_end": "2025-12-31"
+ },
+ "protocol": {
+  "exploratory": true,
+  "variants": [
+   "eg_raw_monitor",
+   "eg_raw",
+   "d_gatev"
+  ],
+  "groups": [
+   "no_trade",
+   "no_convergence",
+   "single",
+   "multi"
+  ],
+  "split": "2020-01-01",
+  "looks": "3 variants"
+ },
+ "variants": [
+  {
+   "id": "eg_raw_monitor",
+   "method": "engle_granger",
+   "formation": 756,
+   "trading": 63,
+   "universe": "sub_industry",
+   "monitor": true,
+   "own_trading_start": "2013-01-04",
+   "check": {
+    "ledger_gross": 0.0323,
+    "engine_gross": 0.03214
+   },
+   "summary": {
+    "periods_per_year": 3.97011,
+    "overall": {
+     "pairs": 1040.0,
+     "trips": 78.0,
+     "trip_days": 23.4359,
+     "pnl": 0.00062
+    },
+    "groups": {
+     "no_trade": {
+      "share": 0.54038,
+      "pnl": 0.0,
+      "entries": 0.0,
+      "days_in_trade": 0.0,
+      "still_open": 0.0,
+      "trip_days": null
+     },
+     "no_convergence": {
+      "share": 0.39135,
+      "pnl": -0.00895,
+      "entries": 1.0,
+      "days_in_trade": 35.90172,
+      "still_open": 0.94103,
+      "trip_days": null
+     },
+     "single": {
+      "share": 0.06442,
+      "pnl": 0.05552,
+      "entries": 1.16418,
+      "days_in_trade": 28.02985,
+      "still_open": 0.16418,
+      "trip_days": 25.73134
+     },
+     "multi": {
+      "share": 0.00385,
+      "pnl": 0.14251,
+      "entries": 2.75,
+      "days_in_trade": 26.0,
+      "still_open": 0.0,
+      "trip_days": 9.45455
+     }
+    },
+    "reversion": {
+     "mean": 0.00933,
+     "share_positive": 0.50947,
+     "observations": 475
+    },
+    "trend": {
+     "no_convergence": {
+      "slope": -0.04297,
+      "ci": [
+       -0.99648,
+       0.91054
+      ],
+      "p": 0.92821,
+      "points": 52
+     },
+     "no_trade": {
+      "slope": 0.19506,
+      "ci": [
+       -0.92797,
+       1.3181
+      ],
+      "p": 0.72855,
+      "points": 52
+     },
+     "multi": {
+      "slope": 0.02012,
+      "ci": [
+       -0.14377,
+       0.184
+      ],
+      "p": 0.8062,
+      "points": 52
+     },
+     "trip_days": {
+      "slope": 1.03035,
+      "ci": [
+       -0.39695,
+       2.45766
+      ],
+      "p": 0.15121,
+      "points": 35
+     }
+    },
+    "halves": {
+     "first": {
+      "pairs": 560.0,
+      "trips": 35.0,
+      "trip_days": 23.57143,
+      "pnl": -0.00017,
+      "no_convergence": 0.39464
+     },
+     "second": {
+      "pairs": 480.0,
+      "trips": 43.0,
+      "trip_days": 23.32558,
+      "pnl": 0.00154,
+      "no_convergence": 0.3875
+     }
+    },
+    "periods": [
+     {
+      "period_start": "2013-01-04",
+      "pairs": 20.0,
+      "no_trade": 0.45,
+      "no_convergence": 0.5,
+      "single": 0.05,
+      "multi": 0.0,
+      "trips": 1.0,
+      "trip_days": 54.0,
+      "pnl": -0.00285
+     },
+     {
+      "period_start": "2013-04-08",
+      "pairs": 20.0,
+      "no_trade": 0.55,
+      "no_convergence": 0.35,
+      "single": 0.1,
+      "multi": 0.0,
+      "trips": 2.0,
+      "trip_days": 24.0,
+      "pnl": 0.00078
+     },
+     {
+      "period_start": "2013-07-08",
+      "pairs": 20.0,
+      "no_trade": 0.55,
+      "no_convergence": 0.45,
+      "single": 0.0,
+      "multi": 0.0,
+      "trips": 0.0,
+      "trip_days": null,
+      "pnl": 0.00299
+     },
+     {
+      "period_start": "2013-10-04",
+      "pairs": 20.0,
+      "no_trade": 0.5,
+      "no_convergence": 0.45,
+      "single": 0.05,
+      "multi": 0.0,
+      "trips": 1.0,
+      "trip_days": 7.0,
+      "pnl": -0.00376
+     },
+     {
+      "period_start": "2014-01-06",
+      "pairs": 20.0,
+      "no_trade": 0.45,
+      "no_convergence": 0.55,
+      "single": 0.0,
+      "multi": 0.0,
+      "trips": 0.0,
+      "trip_days": null,
+      "pnl": -0.00139
+     },
+     {
+      "period_start": "2014-04-07",
+      "pairs": 20.0,
+      "no_trade": 0.7,
+      "no_convergence": 0.3,
+      "single": 0.0,
+      "multi": 0.0,
+      "trips": 0.0,
+      "trip_days": null,
+      "pnl": 0.00273
+     },
+     {
+      "period_start": "2014-07-08",
+      "pairs": 20.0,
+      "no_trade": 0.5,
+      "no_convergence": 0.45,
+      "single": 0.05,
+      "multi": 0.0,
+      "trips": 1.0,
+      "trip_days": 16.0,
+      "pnl": -0.00357
+     },
+     {
+      "period_start": "2014-10-06",
+      "pairs": 20.0,
+      "no_trade": 0.4,
+      "no_convergence": 0.45,
+      "single": 0.15,
+      "multi": 0.0,
+      "trips": 3.0,
+      "trip_days": 16.66667,
+      "pnl": 0.00967
+     },
+     {
+      "period_start": "2015-01-06",
+      "pairs": 20.0,
+      "no_trade": 0.55,
+      "no_convergence": 0.4,
+      "single": 0.05,
+      "multi": 0.0,
+      "trips": 1.0,
+      "trip_days": 48.0,
+      "pnl": 0.00067
+     },
+     {
+      "period_start": "2015-04-08",
+      "pairs": 20.0,
+      "no_trade": 0.65,
+      "no_convergence": 0.3,
+      "single": 0.05,
+      "multi": 0.0,
+      "trips": 1.0,
+      "trip_days": 25.0,
+      "pnl": -0.0064
+     },
+     {
+      "period_start": "2015-07-08",
+      "pairs": 20.0,
+      "no_trade": 0.55,
+      "no_convergence": 0.45,
+      "single": 0.0,
+      "multi": 0.0,
+      "trips": 0.0,
+      "trip_days": null,
+      "pnl": 0.00029
+     },
+     {
+      "period_start": "2015-10-06",
+      "pairs": 20.0,
+      "no_trade": 0.65,
+      "no_convergence": 0.35,
+      "single": 0.0,
+      "multi": 0.0,
+      "trips": 0.0,
+      "trip_days": null,
+      "pnl": -0.01538
+     },
+     {
+      "period_start": "2016-01-06",
+      "pairs": 20.0,
+      "no_trade": 0.35,
+      "no_convergence": 0.4,
+      "single": 0.25,
+      "multi": 0.0,
+      "trips": 5.0,
+      "trip_days": 22.6,
+      "pnl": 0.00698
+     },
+     {
+      "period_start": "2016-04-07",
+      "pairs": 20.0,
+      "no_trade": 0.6,
+      "no_convergence": 0.35,
+      "single": 0.05,
+      "multi": 0.0,
+      "trips": 1.0,
+      "trip_days": 27.0,
+      "pnl": -0.00144
+     },
+     {
+      "period_start": "2016-07-07",
+      "pairs": 20.0,
+      "no_trade": 0.65,
+      "no_convergence": 0.2,
+      "single": 0.15,
+      "multi": 0.0,
+      "trips": 3.0,
+      "trip_days": 36.66667,
+      "pnl": 0.00432
+     },
+     {
+      "period_start": "2016-10-05",
+      "pairs": 20.0,
+      "no_trade": 0.65,
+      "no_convergence": 0.3,
+      "single": 0.05,
+      "multi": 0.0,
+      "trips": 1.0,
+      "trip_days": 14.0,
+      "pnl": -0.00058
+     },
+     {
+      "period_start": "2017-01-05",
+      "pairs": 20.0,
+      "no_trade": 0.65,
+      "no_convergence": 0.35,
+      "single": 0.0,
+      "multi": 0.0,
+      "trips": 0.0,
+      "trip_days": null,
+      "pnl": -3e-05
+     },
+     {
+      "period_start": "2017-04-06",
+      "pairs": 20.0,
+      "no_trade": 0.5,
+      "no_convergence": 0.45,
+      "single": 0.05,
+      "multi": 0.0,
+      "trips": 1.0,
+      "trip_days": 24.0,
+      "pnl": -0.00125
+     },
+     {
+      "period_start": "2017-07-07",
+      "pairs": 20.0,
+      "no_trade": 0.75,
+      "no_convergence": 0.15,
+      "single": 0.1,
+      "multi": 0.0,
+      "trips": 2.0,
+      "trip_days": 30.0,
+      "pnl": 0.00455
+     },
+     {
+      "period_start": "2017-10-05",
+      "pairs": 20.0,
+      "no_trade": 0.55,
+      "no_convergence": 0.25,
+      "single": 0.2,
+      "multi": 0.0,
+      "trips": 4.0,
+      "trip_days": 22.75,
+      "pnl": 0.00273
+     },
+     {
+      "period_start": "2018-01-05",
+      "pairs": 20.0,
+      "no_trade": 0.55,
+      "no_convergence": 0.45,
+      "single": 0.0,
+      "multi": 0.0,
+      "trips": 0.0,
+      "trip_days": null,
+      "pnl": -0.01086
+     },
+     {
+      "period_start": "2018-04-09",
+      "pairs": 20.0,
+      "no_trade": 0.5,
+      "no_convergence": 0.45,
+      "single": 0.05,
+      "multi": 0.0,
+      "trips": 1.0,
+      "trip_days": 10.0,
+      "pnl": 0.00352
+     },
+     {
+      "period_start": "2018-07-09",
+      "pairs": 20.0,
+      "no_trade": 0.7,
+      "no_convergence": 0.25,
+      "single": 0.05,
+      "multi": 0.0,
+      "trips": 1.0,
+      "trip_days": 20.0,
+      "pnl": -0.00703
+     },
+     {
+      "period_start": "2018-10-05",
+      "pairs": 20.0,
+      "no_trade": 0.65,
+      "no_convergence": 0.25,
+      "single": 0.1,
+      "multi": 0.0,
+      "trips": 2.0,
+      "trip_days": 24.5,
+      "pnl": 0.00639
+     },
+     {
+      "period_start": "2019-01-08",
+      "pairs": 20.0,
+      "no_trade": 0.4,
+      "no_convergence": 0.55,
+      "single": 0.05,
+      "multi": 0.0,
+      "trips": 1.0,
+      "trip_days": 12.0,
+      "pnl": 0.0052
+     },
+     {
+      "period_start": "2019-04-09",
+      "pairs": 20.0,
+      "no_trade": 0.5,
+      "no_convergence": 0.45,
+      "single": 0.05,
+      "multi": 0.0,
+      "trips": 1.0,
+      "trip_days": 8.0,
+      "pnl": -0.0003
+     },
+     {
+      "period_start": "2019-07-10",
+      "pairs": 20.0,
+      "no_trade": 0.35,
+      "no_convergence": 0.55,
+      "single": 0.1,
+      "multi": 0.0,
+      "trips": 2.0,
+      "trip_days": 19.5,
+      "pnl": 0.00225
+     },
+     {
+      "period_start": "2019-10-08",
+      "pairs": 20.0,
+      "no_trade": 0.35,
+      "no_convergence": 0.65,
+      "single": 0.0,
+      "multi": 0.0,
+      "trips": 0.0,
+      "trip_days": null,
+      "pnl": -0.00293
+     },
+     {
+      "period_start": "2020-01-08",
+      "pairs": 20.0,
+      "no_trade": 0.25,
+      "no_convergence": 0.4,
+      "single": 0.2,
+      "multi": 0.15,
+      "trips": 13.0,
+      "trip_days": 11.92308,
+      "pnl": 0.02688
+     },
+     {
+      "period_start": "2020-04-08",
+      "pairs": 20.0,
+      "no_trade": 0.6,
+      "no_convergence": 0.3,
+      "single": 0.1,
+      "multi": 0.0,
+      "trips": 2.0,
+      "trip_days": 20.5,
+      "pnl": 0.00979
+     },
+     {
+      "period_start": "2020-07-09",
+      "pairs": 20.0,
+      "no_trade": 0.45,
+      "no_convergence": 0.45,
+      "single": 0.1,
+      "multi": 0.0,
+      "trips": 2.0,
+      "trip_days": 28.5,
+      "pnl": 0.00248
+     },
+     {
+      "period_start": "2020-10-07",
+      "pairs": 20.0,
+      "no_trade": 0.45,
+      "no_convergence": 0.25,
+      "single": 0.25,
+      "multi": 0.05,
+      "trips": 7.0,
+      "trip_days": 16.0,
+      "pnl": 0.01089
+     },
+     {
+      "period_start": "2021-01-07",
+      "pairs": 20.0,
+      "no_trade": 0.5,
+      "no_convergence": 0.4,
+      "single": 0.1,
+      "multi": 0.0,
+      "trips": 2.0,
+      "trip_days": 24.5,
+      "pnl": 0.00148
+     },
+     {
+      "period_start": "2021-04-09",
+      "pairs": 20.0,
+      "no_trade": 0.5,
+      "no_convergence": 0.45,
+      "single": 0.05,
+      "multi": 0.0,
+      "trips": 1.0,
+      "trip_days": 53.0,
+      "pnl": -0.00104
+     },
+     {
+      "period_start": "2021-07-09",
+      "pairs": 20.0,
+      "no_trade": 0.6,
+      "no_convergence": 0.3,
+      "single": 0.1,
+      "multi": 0.0,
+      "trips": 2.0,
+      "trip_days": 46.0,
+      "pnl": 0.00447
+     },
+     {
+      "period_start": "2021-10-07",
+      "pairs": 20.0,
+      "no_trade": 0.65,
+      "no_convergence": 0.3,
+      "single": 0.05,
+      "multi": 0.0,
+      "trips": 1.0,
+      "trip_days": 24.0,
+      "pnl": -0.00248
+     },
+     {
+      "period_start": "2022-01-06",
+      "pairs": 20.0,
+      "no_trade": 0.4,
+      "no_convergence": 0.6,
+      "single": 0.0,
+      "multi": 0.0,
+      "trips": 0.0,
+      "trip_days": null,
+      "pnl": -0.01291
+     },
+     {
+      "period_start": "2022-04-07",
+      "pairs": 20.0,
+      "no_trade": 0.4,
+      "no_convergence": 0.55,
+      "single": 0.05,
+      "multi": 0.0,
+      "trips": 1.0,
+      "trip_days": 45.0,
+      "pnl": -0.00579
+     },
+     {
+      "period_start": "2022-07-11",
+      "pairs": 20.0,
+      "no_trade": 0.55,
+      "no_convergence": 0.4,
+      "single": 0.05,
+      "multi": 0.0,
+      "trips": 1.0,
+      "trip_days": 26.0,
+      "pnl": -0.01497
+     },
+     {
+      "period_start": "2022-10-07",
+      "pairs": 20.0,
+      "no_trade": 0.25,
+      "no_convergence": 0.55,
+      "single": 0.2,
+      "multi": 0.0,
+      "trips": 4.0,
+      "trip_days": 34.25,
+      "pnl": 0.01571
+     },
+     {
+      "period_start": "2023-01-09",
+      "pairs": 20.0,
+      "no_trade": 0.55,
+      "no_convergence": 0.45,
+      "single": 0.0,
+      "multi": 0.0,
+      "trips": 0.0,
+      "trip_days": null,
+      "pnl": 0.00241
+     },
+     {
+      "period_start": "2023-04-11",
+      "pairs": 20.0,
+      "no_trade": 0.65,
+      "no_convergence": 0.2,
+      "single": 0.15,
+      "multi": 0.0,
+      "trips": 3.0,
+      "trip_days": 33.0,
+      "pnl": 0.01655
+     },
+     {
+      "period_start": "2023-07-12",
+      "pairs": 20.0,
+      "no_trade": 0.4,
+      "no_convergence": 0.6,
+      "single": 0.0,
+      "multi": 0.0,
+      "trips": 0.0,
+      "trip_days": null,
+      "pnl": -0.01312
+     },
+     {
+      "period_start": "2023-10-10",
+      "pairs": 20.0,
+      "no_trade": 0.6,
+      "no_convergence": 0.4,
+      "single": 0.0,
+      "multi": 0.0,
+      "trips": 0.0,
+      "trip_days": null,
+      "pnl": 0.00263
+     },
+     {
+      "period_start": "2024-01-10",
+      "pairs": 20.0,
+      "no_trade": 0.75,
+      "no_convergence": 0.25,
+      "single": 0.0,
+      "multi": 0.0,
+      "trips": 0.0,
+      "trip_days": null,
+      "pnl": -0.00015
+     },
+     {
+      "period_start": "2024-04-11",
+      "pairs": 20.0,
+      "no_trade": 0.65,
+      "no_convergence": 0.3,
+      "single": 0.05,
+      "multi": 0.0,
+      "trips": 1.0,
+      "trip_days": 14.0,
+      "pnl": -0.00296
+     },
+     {
+      "period_start": "2024-07-12",
+      "pairs": 20.0,
+      "no_trade": 0.6,
+      "no_convergence": 0.4,
+      "single": 0.0,
+      "multi": 0.0,
+      "trips": 0.0,
+      "trip_days": null,
+      "pnl": -0.01084
+     },
+     {
+      "period_start": "2024-10-10",
+      "pairs": 20.0,
+      "no_trade": 0.6,
+      "no_convergence": 0.3,
+      "single": 0.1,
+      "multi": 0.0,
+      "trips": 2.0,
+      "trip_days": 35.5,
+      "pnl": -0.00057
+     },
+     {
+      "period_start": "2025-01-13",
+      "pairs": 20.0,
+      "no_trade": 0.35,
+      "no_convergence": 0.6,
+      "single": 0.05,
+      "multi": 0.0,
+      "trips": 1.0,
+      "trip_days": 28.0,
+      "pnl": 0.00483
+     },
+     {
+      "period_start": "2025-04-14",
+      "pairs": 20.0,
+      "no_trade": 0.75,
+      "no_convergence": 0.25,
+      "single": 0.0,
+      "multi": 0.0,
+      "trips": 0.0,
+      "trip_days": null,
+      "pnl": 0.00456
+     },
+     {
+      "period_start": "2025-07-16",
+      "pairs": 20.0,
+      "no_trade": 0.75,
+      "no_convergence": 0.25,
+      "single": 0.0,
+      "multi": 0.0,
+      "trips": 0.0,
+      "trip_days": null,
+      "pnl": 3e-05
+     },
+     {
+      "period_start": "2025-10-14",
+      "pairs": 20.0,
+      "no_trade": 0.65,
+      "no_convergence": 0.35,
+      "single": 0.0,
+      "multi": 0.0,
+      "trips": 0.0,
+      "trip_days": null,
+      "pnl": -0.00085
+     }
+    ]
+   }
+  },
+  {
+   "id": "eg_raw",
+   "method": "engle_granger",
+   "formation": 756,
+   "trading": 63,
+   "universe": "sub_industry",
+   "monitor": false,
+   "own_trading_start": "2013-01-04",
+   "check": {
+    "ledger_gross": 0.07653,
+    "engine_gross": 0.07681
+   },
+   "summary": {
+    "periods_per_year": 3.97011,
+    "overall": {
+     "pairs": 1040.0,
+     "trips": 101.0,
+     "trip_days": 23.78218,
+     "pnl": 0.00147
+    },
+    "groups": {
+     "no_trade": {
+      "share": 0.42019,
+      "pnl": 0.0,
+      "entries": 0.0,
+      "days_in_trade": 0.0,
+      "still_open": 0.0,
+      "trip_days": null
+     },
+     "no_convergence": {
+      "share": 0.49038,
+      "pnl": -0.00852,
+      "entries": 1.0,
+      "days_in_trade": 38.22353,
+      "still_open": 1.0,
+      "trip_days": null
+     },
+     "single": {
+      "share": 0.08558,
+      "pnl": 0.05855,
+      "entries": 1.25843,
+      "days_in_trade": 29.77528,
+      "still_open": 0.25843,
+      "trip_days": 25.77528
+     },
+     "multi": {
+      "share": 0.00385,
+      "pnl": 0.16658,
+      "entries": 3.0,
+      "days_in_trade": 27.0,
+      "still_open": 0.0,
+      "trip_days": 9.0
+     }
+    },
+    "reversion": {
+     "mean": -0.00161,
+     "share_positive": 0.51333,
+     "observations": 600
+    },
+    "trend": {
+     "no_convergence": {
+      "slope": 0.48079,
+      "ci": [
+       -0.23311,
+       1.19469
+      ],
+      "p": 0.18214,
+      "points": 52
+     },
+     "no_trade": {
+      "slope": -0.52775,
+      "ci": [
+       -1.62147,
+       0.56597
+      ],
+      "p": 0.33697,
+      "points": 52
+     },
+     "multi": {
+      "slope": 0.02012,
+      "ci": [
+       -0.14377,
+       0.184
+      ],
+      "p": 0.8062,
+      "points": 52
+     },
+     "trip_days": {
+      "slope": 0.94864,
+      "ci": [
+       -0.1982,
+       2.09547
+      ],
+      "p": 0.10224,
+      "points": 41
+     }
+    },
+    "halves": {
+     "first": {
+      "pairs": 560.0,
+      "trips": 43.0,
+      "trip_days": 23.53488,
+      "pnl": -0.00022,
+      "no_convergence": 0.48036
+     },
+     "second": {
+      "pairs": 480.0,
+      "trips": 58.0,
+      "trip_days": 23.96552,
+      "pnl": 0.00344,
+      "no_convergence": 0.50208
+     }
+    },
+    "periods": [
+     {
+      "period_start": "2013-01-04",
+      "pairs": 20.0,
+      "no_trade": 0.4,
+      "no_convergence": 0.55,
+      "single": 0.05,
+      "multi": 0.0,
+      "trips": 1.0,
+      "trip_days": 54.0,
+      "pnl": -0.00243
+     },
+     {
+      "period_start": "2013-04-08",
+      "pairs": 20.0,
+      "no_trade": 0.45,
+      "no_convergence": 0.45,
+      "single": 0.1,
+      "multi": 0.0,
+      "trips": 2.0,
+      "trip_days": 24.0,
+      "pnl": -0.00168
+     },
+     {
+      "period_start": "2013-07-08",
+      "pairs": 20.0,
+      "no_trade": 0.55,
+      "no_convergence": 0.45,
+      "single": 0.0,
+      "multi": 0.0,
+      "trips": 0.0,
+      "trip_days": null,
+      "pnl": 0.00299
+     },
+     {
+      "period_start": "2013-10-04",
+      "pairs": 20.0,
+      "no_trade": 0.5,
+      "no_convergence": 0.45,
+      "single": 0.05,
+      "multi": 0.0,
+      "trips": 1.0,
+      "trip_days": 7.0,
+      "pnl": -0.00567
+     },
+     {
+      "period_start": "2014-01-06",
+      "pairs": 20.0,
+      "no_trade": 0.3,
+      "no_convergence": 0.7,
+      "single": 0.0,
+      "multi": 0.0,
+      "trips": 0.0,
+      "trip_days": null,
+      "pnl": -0.00256
+     },
+     {
+      "period_start": "2014-04-07",
+      "pairs": 20.0,
+      "no_trade": 0.65,
+      "no_convergence": 0.35,
+      "single": 0.0,
+      "multi": 0.0,
+      "trips": 0.0,
+      "trip_days": null,
+      "pnl": 0.00061
+     },
+     {
+      "period_start": "2014-07-08",
+      "pairs": 20.0,
+      "no_trade": 0.45,
+      "no_convergence": 0.5,
+      "single": 0.05,
+      "multi": 0.0,
+      "trips": 1.0,
+      "trip_days": 16.0,
+      "pnl": -0.00598
+     },
+     {
+      "period_start": "2014-10-06",
+      "pairs": 20.0,
+      "no_trade": 0.2,
+      "no_convergence": 0.65,
+      "single": 0.15,
+      "multi": 0.0,
+      "trips": 3.0,
+      "trip_days": 16.66667,
+      "pnl": 0.01115
+     },
+     {
+      "period_start": "2015-01-06",
+      "pairs": 20.0,
+      "no_trade": 0.5,
+      "no_convergence": 0.45,
+      "single": 0.05,
+      "multi": 0.0,
+      "trips": 1.0,
+      "trip_days": 48.0,
+      "pnl": 0.00083
+     },
+     {
+      "period_start": "2015-04-08",
+      "pairs": 20.0,
+      "no_trade": 0.6,
+      "no_convergence": 0.35,
+      "single": 0.05,
+      "multi": 0.0,
+      "trips": 1.0,
+      "trip_days": 25.0,
+      "pnl": -0.0015
+     },
+     {
+      "period_start": "2015-07-08",
+      "pairs": 20.0,
+      "no_trade": 0.55,
+      "no_convergence": 0.45,
+      "single": 0.0,
+      "multi": 0.0,
+      "trips": 0.0,
+      "trip_days": null,
+      "pnl": 0.00062
+     },
+     {
+      "period_start": "2015-10-06",
+      "pairs": 20.0,
+      "no_trade": 0.45,
+      "no_convergence": 0.55,
+      "single": 0.0,
+      "multi": 0.0,
+      "trips": 0.0,
+      "trip_days": null,
+      "pnl": -0.01187
+     },
+     {
+      "period_start": "2016-01-06",
+      "pairs": 20.0,
+      "no_trade": 0.3,
+      "no_convergence": 0.4,
+      "single": 0.3,
+      "multi": 0.0,
+      "trips": 6.0,
+      "trip_days": 21.33333,
+      "pnl": 0.01563
+     },
+     {
+      "period_start": "2016-04-07",
+      "pairs": 20.0,
+      "no_trade": 0.55,
+      "no_convergence": 0.4,
+      "single": 0.05,
+      "multi": 0.0,
+      "trips": 1.0,
+      "trip_days": 27.0,
+      "pnl": -0.00149
+     },
+     {
+      "period_start": "2016-07-07",
+      "pairs": 20.0,
+      "no_trade": 0.55,
+      "no_convergence": 0.3,
+      "single": 0.15,
+      "multi": 0.0,
+      "trips": 3.0,
+      "trip_days": 36.66667,
+      "pnl": 0.00425
+     },
+     {
+      "period_start": "2016-10-05",
+      "pairs": 20.0,
+      "no_trade": 0.45,
+      "no_convergence": 0.45,
+      "single": 0.1,
+      "multi": 0.0,
+      "trips": 2.0,
+      "trip_days": 12.0,
+      "pnl": -0.00428
+     },
+     {
+      "period_start": "2017-01-05",
+      "pairs": 20.0,
+      "no_trade": 0.5,
+      "no_convergence": 0.45,
+      "single": 0.05,
+      "multi": 0.0,
+      "trips": 1.0,
+      "trip_days": 16.0,
+      "pnl": 0.00029
+     },
+     {
+      "period_start": "2017-04-06",
+      "pairs": 20.0,
+      "no_trade": 0.3,
+      "no_convergence": 0.65,
+      "single": 0.05,
+      "multi": 0.0,
+      "trips": 1.0,
+      "trip_days": 24.0,
+      "pnl": 6e-05
+     },
+     {
+      "period_start": "2017-07-07",
+      "pairs": 20.0,
+      "no_trade": 0.55,
+      "no_convergence": 0.35,
+      "single": 0.1,
+      "multi": 0.0,
+      "trips": 2.0,
+      "trip_days": 30.0,
+      "pnl": 0.00194
+     },
+     {
+      "period_start": "2017-10-05",
+      "pairs": 20.0,
+      "no_trade": 0.3,
+      "no_convergence": 0.45,
+      "single": 0.25,
+      "multi": 0.0,
+      "trips": 5.0,
+      "trip_days": 25.0,
+      "pnl": -0.01594
+     },
+     {
+      "period_start": "2018-01-05",
+      "pairs": 20.0,
+      "no_trade": 0.4,
+      "no_convergence": 0.5,
+      "single": 0.1,
+      "multi": 0.0,
+      "trips": 2.0,
+      "trip_days": 23.0,
+      "pnl": -0.01032
+     },
+     {
+      "period_start": "2018-04-09",
+      "pairs": 20.0,
+      "no_trade": 0.45,
+      "no_convergence": 0.5,
+      "single": 0.05,
+      "multi": 0.0,
+      "trips": 1.0,
+      "trip_days": 10.0,
+      "pnl": 0.00501
+     },
+     {
+      "period_start": "2018-07-09",
+      "pairs": 20.0,
+      "no_trade": 0.55,
+      "no_convergence": 0.4,
+      "single": 0.05,
+      "multi": 0.0,
+      "trips": 1.0,
+      "trip_days": 40.0,
+      "pnl": -0.00133
+     },
+     {
+      "period_start": "2018-10-05",
+      "pairs": 20.0,
+      "no_trade": 0.55,
+      "no_convergence": 0.35,
+      "single": 0.1,
+      "multi": 0.0,
+      "trips": 2.0,
+      "trip_days": 24.5,
+      "pnl": 0.00972
+     },
+     {
+      "period_start": "2019-01-08",
+      "pairs": 20.0,
+      "no_trade": 0.3,
+      "no_convergence": 0.6,
+      "single": 0.1,
+      "multi": 0.0,
+      "trips": 2.0,
+      "trip_days": 23.0,
+      "pnl": 0.00072
+     },
+     {
+      "period_start": "2019-04-09",
+      "pairs": 20.0,
+      "no_trade": 0.45,
+      "no_convergence": 0.5,
+      "single": 0.05,
+      "multi": 0.0,
+      "trips": 1.0,
+      "trip_days": 8.0,
+      "pnl": -0.00068
+     },
+     {
+      "period_start": "2019-07-10",
+      "pairs": 20.0,
+      "no_trade": 0.3,
+      "no_convergence": 0.6,
+      "single": 0.1,
+      "multi": 0.0,
+      "trips": 2.0,
+      "trip_days": 19.5,
+      "pnl": 0.00376
+     },
+     {
+      "period_start": "2019-10-08",
+      "pairs": 20.0,
+      "no_trade": 0.3,
+      "no_convergence": 0.65,
+      "single": 0.05,
+      "multi": 0.0,
+      "trips": 1.0,
+      "trip_days": 12.0,
+      "pnl": 0.00202
+     },
+     {
+      "period_start": "2020-01-08",
+      "pairs": 20.0,
+      "no_trade": 0.05,
+      "no_convergence": 0.55,
+      "single": 0.25,
+      "multi": 0.15,
+      "trips": 15.0,
+      "trip_days": 10.86667,
+      "pnl": 0.03281
+     },
+     {
+      "period_start": "2020-04-08",
+      "pairs": 20.0,
+      "no_trade": 0.4,
+      "no_convergence": 0.3,
+      "single": 0.3,
+      "multi": 0.0,
+      "trips": 6.0,
+      "trip_days": 19.0,
+      "pnl": 0.01456
+     },
+     {
+      "period_start": "2020-07-09",
+      "pairs": 20.0,
+      "no_trade": 0.2,
+      "no_convergence": 0.6,
+      "single": 0.2,
+      "multi": 0.0,
+      "trips": 4.0,
+      "trip_days": 35.0,
+      "pnl": 0.01096
+     },
+     {
+      "period_start": "2020-10-07",
+      "pairs": 20.0,
+      "no_trade": 0.2,
+      "no_convergence": 0.45,
+      "single": 0.3,
+      "multi": 0.05,
+      "trips": 8.0,
+      "trip_days": 18.375,
+      "pnl": 0.0124
+     },
+     {
+      "period_start": "2021-01-07",
+      "pairs": 20.0,
+      "no_trade": 0.35,
+      "no_convergence": 0.55,
+      "single": 0.1,
+      "multi": 0.0,
+      "trips": 2.0,
+      "trip_days": 24.5,
+      "pnl": 0.00159
+     },
+     {
+      "period_start": "2021-04-09",
+      "pairs": 20.0,
+      "no_trade": 0.4,
+      "no_convergence": 0.55,
+      "single": 0.05,
+      "multi": 0.0,
+      "trips": 1.0,
+      "trip_days": 53.0,
+      "pnl": -0.00215
+     },
+     {
+      "period_start": "2021-07-09",
+      "pairs": 20.0,
+      "no_trade": 0.55,
+      "no_convergence": 0.35,
+      "single": 0.1,
+      "multi": 0.0,
+      "trips": 2.0,
+      "trip_days": 46.0,
+      "pnl": 0.00658
+     },
+     {
+      "period_start": "2021-10-07",
+      "pairs": 20.0,
+      "no_trade": 0.6,
+      "no_convergence": 0.35,
+      "single": 0.05,
+      "multi": 0.0,
+      "trips": 1.0,
+      "trip_days": 24.0,
+      "pnl": -0.00234
+     },
+     {
+      "period_start": "2022-01-06",
+      "pairs": 20.0,
+      "no_trade": 0.35,
+      "no_convergence": 0.65,
+      "single": 0.0,
+      "multi": 0.0,
+      "trips": 0.0,
+      "trip_days": null,
+      "pnl": -0.01363
+     },
+     {
+      "period_start": "2022-04-07",
+      "pairs": 20.0,
+      "no_trade": 0.4,
+      "no_convergence": 0.55,
+      "single": 0.05,
+      "multi": 0.0,
+      "trips": 1.0,
+      "trip_days": 45.0,
+      "pnl": -0.00578
+     },
+     {
+      "period_start": "2022-07-11",
+      "pairs": 20.0,
+      "no_trade": 0.5,
+      "no_convergence": 0.4,
+      "single": 0.1,
+      "multi": 0.0,
+      "trips": 2.0,
+      "trip_days": 26.5,
+      "pnl": -0.01116
+     },
+     {
+      "period_start": "2022-10-07",
+      "pairs": 20.0,
+      "no_trade": 0.25,
+      "no_convergence": 0.55,
+      "single": 0.2,
+      "multi": 0.0,
+      "trips": 4.0,
+      "trip_days": 34.25,
+      "pnl": 0.01571
+     },
+     {
+      "period_start": "2023-01-09",
+      "pairs": 20.0,
+      "no_trade": 0.5,
+      "no_convergence": 0.5,
+      "single": 0.0,
+      "multi": 0.0,
+      "trips": 0.0,
+      "trip_days": null,
+      "pnl": 0.00393
+     },
+     {
+      "period_start": "2023-04-11",
+      "pairs": 20.0,
+      "no_trade": 0.55,
+      "no_convergence": 0.3,
+      "single": 0.15,
+      "multi": 0.0,
+      "trips": 3.0,
+      "trip_days": 33.0,
+      "pnl": 0.01393
+     },
+     {
+      "period_start": "2023-07-12",
+      "pairs": 20.0,
+      "no_trade": 0.3,
+      "no_convergence": 0.7,
+      "single": 0.0,
+      "multi": 0.0,
+      "trips": 0.0,
+      "trip_days": null,
+      "pnl": -0.01653
+     },
+     {
+      "period_start": "2023-10-10",
+      "pairs": 20.0,
+      "no_trade": 0.45,
+      "no_convergence": 0.5,
+      "single": 0.05,
+      "multi": 0.0,
+      "trips": 1.0,
+      "trip_days": 37.0,
+      "pnl": 0.00997
+     },
+     {
+      "period_start": "2024-01-10",
+      "pairs": 20.0,
+      "no_trade": 0.6,
+      "no_convergence": 0.4,
+      "single": 0.0,
+      "multi": 0.0,
+      "trips": 0.0,
+      "trip_days": null,
+      "pnl": 0.0006
+     },
+     {
+      "period_start": "2024-04-11",
+      "pairs": 20.0,
+      "no_trade": 0.4,
+      "no_convergence": 0.55,
+      "single": 0.05,
+      "multi": 0.0,
+      "trips": 1.0,
+      "trip_days": 14.0,
+      "pnl": -0.00266
+     },
+     {
+      "period_start": "2024-07-12",
+      "pairs": 20.0,
+      "no_trade": 0.4,
+      "no_convergence": 0.6,
+      "single": 0.0,
+      "multi": 0.0,
+      "trips": 0.0,
+      "trip_days": null,
+      "pnl": -0.0063
+     },
+     {
+      "period_start": "2024-10-10",
+      "pairs": 20.0,
+      "no_trade": 0.4,
+      "no_convergence": 0.5,
+      "single": 0.1,
+      "multi": 0.0,
+      "trips": 2.0,
+      "trip_days": 35.5,
+      "pnl": 0.00225
+     },
+     {
+      "period_start": "2025-01-13",
+      "pairs": 20.0,
+      "no_trade": 0.1,
+      "no_convergence": 0.75,
+      "single": 0.15,
+      "multi": 0.0,
+      "trips": 3.0,
+      "trip_days": 35.33333,
+      "pnl": 0.00713
+     },
+     {
+      "period_start": "2025-04-14",
+      "pairs": 20.0,
+      "no_trade": 0.5,
+      "no_convergence": 0.45,
+      "single": 0.05,
+      "multi": 0.0,
+      "trips": 1.0,
+      "trip_days": 15.0,
+      "pnl": 0.00738
+     },
+     {
+      "period_start": "2025-07-16",
+      "pairs": 20.0,
+      "no_trade": 0.6,
+      "no_convergence": 0.35,
+      "single": 0.05,
+      "multi": 0.0,
+      "trips": 1.0,
+      "trip_days": 31.0,
+      "pnl": 0.00322
+     },
+     {
+      "period_start": "2025-10-14",
+      "pairs": 20.0,
+      "no_trade": 0.4,
+      "no_convergence": 0.6,
+      "single": 0.0,
+      "multi": 0.0,
+      "trips": 0.0,
+      "trip_days": null,
+      "pnl": 0.00015
+     }
+    ]
+   }
+  },
+  {
+   "id": "d_gatev",
+   "method": "distance",
+   "formation": 252,
+   "trading": 126,
+   "universe": "sub_industry",
+   "monitor": false,
+   "own_trading_start": "2011-01-03",
+   "check": {
+    "ledger_gross": 0.10566,
+    "engine_gross": 0.10697
+   },
+   "summary": {
+    "periods_per_year": 1.9959,
+    "overall": {
+     "pairs": 520.0,
+     "trips": 261.0,
+     "trip_days": 38.36782,
+     "pnl": 0.00406
+    },
+    "groups": {
+     "no_trade": {
+      "share": 0.08654,
+      "pnl": 0.0,
+      "entries": 0.0,
+      "days_in_trade": 0.0,
+      "still_open": 0.0,
+      "trip_days": null
+     },
+     "no_convergence": {
+      "share": 0.51154,
+      "pnl": -0.02006,
+      "entries": 1.0,
+      "days_in_trade": 96.83459,
+      "still_open": 1.0,
+      "trip_days": null
+     },
+     "single": {
+      "share": 0.32885,
+      "pnl": 0.02771,
+      "entries": 1.60819,
+      "days_in_trade": 72.08772,
+      "still_open": 0.60819,
+      "trip_days": 44.94737
+     },
+     "multi": {
+      "share": 0.07308,
+      "pnl": 0.0713,
+      "entries": 2.97368,
+      "days_in_trade": 74.63158,
+      "still_open": 0.60526,
+      "trip_days": 25.86667
+     }
+    },
+    "reversion": {
+     "mean": 0.01905,
+     "share_positive": 0.54526,
+     "observations": 475
+    },
+    "trend": {
+     "no_convergence": {
+      "slope": -0.85935,
+      "ci": [
+       -2.00938,
+       0.29068
+      ],
+      "p": 0.1358,
+      "points": 26
+     },
+     "no_trade": {
+      "slope": -0.51086,
+      "ci": [
+       -1.2747,
+       0.25298
+      ],
+      "p": 0.17978,
+      "points": 26
+     },
+     "multi": {
+      "slope": 0.44362,
+      "ci": [
+       -0.52689,
+       1.41413
+      ],
+      "p": 0.35419,
+      "points": 26
+     },
+     "trip_days": {
+      "slope": -0.08367,
+      "ci": [
+       -1.11404,
+       0.9467
+      ],
+      "p": 0.86806,
+      "points": 26
+     }
+    },
+    "halves": {
+     "first": {
+      "pairs": 280.0,
+      "trips": 115.0,
+      "trip_days": 41.38261,
+      "pnl": 0.00034,
+      "no_convergence": 0.53929
+     },
+     "second": {
+      "pairs": 240.0,
+      "trips": 146.0,
+      "trip_days": 35.99315,
+      "pnl": 0.00841,
+      "no_convergence": 0.47917
+     }
+    },
+    "periods": [
+     {
+      "period_start": "2013-01-04",
+      "pairs": 20.0,
+      "no_trade": 0.1,
+      "no_convergence": 0.65,
+      "single": 0.25,
+      "multi": 0.0,
+      "trips": 5.0,
+      "trip_days": 41.0,
+      "pnl": -0.00022
+     },
+     {
+      "period_start": "2013-07-08",
+      "pairs": 20.0,
+      "no_trade": 0.15,
+      "no_convergence": 0.6,
+      "single": 0.25,
+      "multi": 0.0,
+      "trips": 5.0,
+      "trip_days": 48.4,
+      "pnl": -0.00621
+     },
+     {
+      "period_start": "2014-01-06",
+      "pairs": 20.0,
+      "no_trade": 0.1,
+      "no_convergence": 0.65,
+      "single": 0.25,
+      "multi": 0.0,
+      "trips": 5.0,
+      "trip_days": 19.6,
+      "pnl": -0.00538
+     },
+     {
+      "period_start": "2014-07-08",
+      "pairs": 20.0,
+      "no_trade": 0.25,
+      "no_convergence": 0.4,
+      "single": 0.2,
+      "multi": 0.15,
+      "trips": 10.0,
+      "trip_days": 23.6,
+      "pnl": 0.00791
+     },
+     {
+      "period_start": "2015-01-06",
+      "pairs": 20.0,
+      "no_trade": 0.0,
+      "no_convergence": 0.6,
+      "single": 0.3,
+      "multi": 0.1,
+      "trips": 10.0,
+      "trip_days": 56.7,
+      "pnl": 0.00438
+     },
+     {
+      "period_start": "2015-07-08",
+      "pairs": 20.0,
+      "no_trade": 0.1,
+      "no_convergence": 0.4,
+      "single": 0.4,
+      "multi": 0.1,
+      "trips": 12.0,
+      "trip_days": 41.75,
+      "pnl": 0.00327
+     },
+     {
+      "period_start": "2016-01-06",
+      "pairs": 20.0,
+      "no_trade": 0.0,
+      "no_convergence": 0.75,
+      "single": 0.2,
+      "multi": 0.05,
+      "trips": 6.0,
+      "trip_days": 52.0,
+      "pnl": 0.00294
+     },
+     {
+      "period_start": "2016-07-07",
+      "pairs": 20.0,
+      "no_trade": 0.05,
+      "no_convergence": 0.65,
+      "single": 0.3,
+      "multi": 0.0,
+      "trips": 6.0,
+      "trip_days": 45.83333,
+      "pnl": -0.00832
+     },
+     {
+      "period_start": "2017-01-05",
+      "pairs": 20.0,
+      "no_trade": 0.2,
+      "no_convergence": 0.45,
+      "single": 0.35,
+      "multi": 0.0,
+      "trips": 7.0,
+      "trip_days": 48.71429,
+      "pnl": 0.0065
+     },
+     {
+      "period_start": "2017-07-07",
+      "pairs": 20.0,
+      "no_trade": 0.05,
+      "no_convergence": 0.5,
+      "single": 0.35,
+      "multi": 0.1,
+      "trips": 12.0,
+      "trip_days": 30.5,
+      "pnl": -0.01012
+     },
+     {
+      "period_start": "2018-01-05",
+      "pairs": 20.0,
+      "no_trade": 0.0,
+      "no_convergence": 0.4,
+      "single": 0.55,
+      "multi": 0.05,
+      "trips": 13.0,
+      "trip_days": 40.15385,
+      "pnl": 0.01264
+     },
+     {
+      "period_start": "2018-07-09",
+      "pairs": 20.0,
+      "no_trade": 0.05,
+      "no_convergence": 0.5,
+      "single": 0.35,
+      "multi": 0.1,
+      "trips": 11.0,
+      "trip_days": 41.45455,
+      "pnl": 0.00478
+     },
+     {
+      "period_start": "2019-01-08",
+      "pairs": 20.0,
+      "no_trade": 0.15,
+      "no_convergence": 0.45,
+      "single": 0.35,
+      "multi": 0.05,
+      "trips": 9.0,
+      "trip_days": 47.11111,
+      "pnl": 0.00185
+     },
+     {
+      "period_start": "2019-07-10",
+      "pairs": 20.0,
+      "no_trade": 0.25,
+      "no_convergence": 0.55,
+      "single": 0.2,
+      "multi": 0.0,
+      "trips": 4.0,
+      "trip_days": 53.5,
+      "pnl": -0.00929
+     },
+     {
+      "period_start": "2020-01-08",
+      "pairs": 20.0,
+      "no_trade": 0.0,
+      "no_convergence": 0.45,
+      "single": 0.15,
+      "multi": 0.4,
+      "trips": 27.0,
+      "trip_days": 21.81481,
+      "pnl": 0.0295
+     },
+     {
+      "period_start": "2020-07-09",
+      "pairs": 20.0,
+      "no_trade": 0.1,
+      "no_convergence": 0.4,
+      "single": 0.45,
+      "multi": 0.05,
+      "trips": 11.0,
+      "trip_days": 47.72727,
+      "pnl": 0.02064
+     },
+     {
+      "period_start": "2021-01-07",
+      "pairs": 20.0,
+      "no_trade": 0.2,
+      "no_convergence": 0.3,
+      "single": 0.5,
+      "multi": 0.0,
+      "trips": 10.0,
+      "trip_days": 44.8,
+      "pnl": 0.01095
+     },
+     {
+      "period_start": "2021-07-09",
+      "pairs": 20.0,
+      "no_trade": 0.1,
+      "no_convergence": 0.55,
+      "single": 0.35,
+      "multi": 0.0,
+      "trips": 7.0,
+      "trip_days": 44.14286,
+      "pnl": -0.00017
+     },
+     {
+      "period_start": "2022-01-06",
+      "pairs": 20.0,
+      "no_trade": 0.05,
+      "no_convergence": 0.6,
+      "single": 0.3,
+      "multi": 0.05,
+      "trips": 8.0,
+      "trip_days": 52.875,
+      "pnl": 0.00779
+     },
+     {
+      "period_start": "2022-07-11",
+      "pairs": 20.0,
+      "no_trade": 0.05,
+      "no_convergence": 0.5,
+      "single": 0.3,
+      "multi": 0.15,
+      "trips": 13.0,
+      "trip_days": 40.84615,
+      "pnl": 0.00416
+     },
+     {
+      "period_start": "2023-01-09",
+      "pairs": 20.0,
+      "no_trade": 0.05,
+      "no_convergence": 0.6,
+      "single": 0.25,
+      "multi": 0.1,
+      "trips": 10.0,
+      "trip_days": 23.8,
+      "pnl": -0.00028
+     },
+     {
+      "period_start": "2023-07-12",
+      "pairs": 20.0,
+      "no_trade": 0.0,
+      "no_convergence": 0.65,
+      "single": 0.35,
+      "multi": 0.0,
+      "trips": 7.0,
+      "trip_days": 64.85714,
+      "pnl": 0.00488
+     },
+     {
+      "period_start": "2024-01-10",
+      "pairs": 20.0,
+      "no_trade": 0.15,
+      "no_convergence": 0.35,
+      "single": 0.45,
+      "multi": 0.05,
+      "trips": 11.0,
+      "trip_days": 28.27273,
+      "pnl": 0.01496
+     },
+     {
+      "period_start": "2024-07-12",
+      "pairs": 20.0,
+      "no_trade": 0.05,
+      "no_convergence": 0.55,
+      "single": 0.25,
+      "multi": 0.15,
+      "trips": 11.0,
+      "trip_days": 48.09091,
+      "pnl": -0.00597
+     },
+     {
+      "period_start": "2025-01-13",
+      "pairs": 20.0,
+      "no_trade": 0.05,
+      "no_convergence": 0.25,
+      "single": 0.45,
+      "multi": 0.25,
+      "trips": 22.0,
+      "trip_days": 27.5,
+      "pnl": 0.01708
+     },
+     {
+      "period_start": "2025-07-16",
+      "pairs": 20.0,
+      "no_trade": 0.0,
+      "no_convergence": 0.55,
+      "single": 0.45,
+      "multi": 0.0,
+      "trips": 9.0,
+      "trip_days": 32.55556,
+      "pnl": -0.0026
+     }
+    ]
+   }
+  }
+ ]
+}

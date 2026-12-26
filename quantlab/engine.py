@@ -30,6 +30,11 @@ class BacktestResult:
     delistings: pd.DataFrame = field(  # positions hit by a delisting
         default_factory=lambda: pd.DataFrame(columns=["date", "ticker", "weight"])
     )
+    # Gross return split by side: long_returns + short_returns == gross_returns.
+    long_returns: pd.Series = field(default_factory=lambda: pd.Series(dtype=float))
+    short_returns: pd.Series = field(default_factory=lambda: pd.Series(dtype=float))
+    # Each asset's contribution to the gross return (dates x tickers); only with attribution=True.
+    asset_returns: pd.DataFrame | None = None
 
     @property
     def equity(self) -> pd.Series:
@@ -90,6 +95,7 @@ def run_backtest(
     target_weights: pd.DataFrame,
     cost_rate: float = 0.001,
     delisting: str | float = "shumway",
+    attribution: bool = False,
 ) -> BacktestResult:
     """Simulate a portfolio that trades to ``target_weights`` at each close.
 
@@ -107,6 +113,9 @@ def run_backtest(
         Return credited to a held position when its stock delists: a key of
         ``DELISTING_RETURNS`` or a number (e.g. -0.5). The remaining value
         moves to cash and the stock can no longer be traded.
+    attribution : bool
+        Also keep every asset's daily contribution to the gross return (``asset_returns``).
+        Off by default: it is a dates x tickers frame.
     """
     delist_ret = DELISTING_RETURNS[delisting] if isinstance(delisting, str) else float(delisting)
 
@@ -134,14 +143,22 @@ def run_backtest(
     n_days, n_assets = rets.shape
     held = np.zeros((n_days, n_assets))
     gross = np.zeros(n_days)
+    long_part = np.zeros(n_days)
+    short_part = np.zeros(n_days)
+    contrib = np.zeros((n_days, n_assets), dtype=np.float32) if attribution else None
     turnover = np.zeros(n_days)
     events = []
 
     w = np.zeros(n_assets)
     for t in range(n_days):
         if t > 0:
-            port_ret = float(w @ rets[t])
+            day = w * rets[t]
+            port_ret = float(day.sum())
             gross[t] = port_ret
+            long_part[t] = float(day[w > 0].sum())
+            short_part[t] = float(day[w < 0].sum())
+            if contrib is not None:
+                contrib[t] = day
             dying = delist_row == t
             # Judge "was it held" before the drift: a -100% delisting drifts a weight to zero.
             for i in np.flatnonzero(dying & (w != 0)):
@@ -172,4 +189,7 @@ def run_backtest(
         turnover=turnover_s.iloc[sl],
         costs=costs_s.iloc[sl],
         delistings=pd.DataFrame(events, columns=["date", "ticker", "weight"]),
+        long_returns=pd.Series(long_part, index=idx, name="long_return").iloc[sl],
+        short_returns=pd.Series(short_part, index=idx, name="short_return").iloc[sl],
+        asset_returns=None if contrib is None else pd.DataFrame(contrib, index=idx, columns=prices.columns).iloc[sl],
     )

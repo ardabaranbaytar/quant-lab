@@ -9,7 +9,7 @@ export function Card({ title, action, children, className = '' }: {
   className?: string
 }) {
   return (
-    <section className={`rounded-xl border border-line bg-surface p-5 ${className}`}>
+    <section className={`rounded-2xl border border-line bg-surface p-5 shadow-[0_8px_30px_-18px_rgba(14,36,71,0.35)] ${className}`}>
       {(title || action) && (
         <header className="mb-4 flex flex-wrap items-center justify-between gap-3">
           {title && <h2 className="text-sm font-semibold text-ink">{title}</h2>}
@@ -31,7 +31,7 @@ export function StatTile({ label, value, delta, deltaLabel, higherIsBetter = tru
   const good = delta != null && (higherIsBetter ? delta > 0 : delta < 0)
   const bad = delta != null && (higherIsBetter ? delta < 0 : delta > 0)
   return (
-    <div className="rounded-xl border border-line bg-surface px-4 py-3.5">
+    <div className="rounded-2xl border border-line border-t-[3px] border-t-accent bg-surface px-4 py-3.5 shadow-[0_8px_30px_-18px_rgba(14,36,71,0.35)]">
       <div className="text-xs text-muted">{label}</div>
       <div className="mt-1 text-2xl font-semibold text-ink">{value}</div>
       {deltaLabel && (

@@ -22,6 +22,52 @@ class Price(Base):
     close: Mapped[float] = mapped_column(Double, nullable=False)
 
 
+class PriceHistory(Base):
+    """Long daily history for research (adjusted close), kept apart from ``prices`` so the paper bot never reads it."""
+
+    __tablename__ = "price_history"
+
+    ticker: Mapped[str] = mapped_column(String(16), primary_key=True)
+    date: Mapped[date] = mapped_column(Date, primary_key=True)
+    close: Mapped[float] = mapped_column(Double, nullable=False)
+
+
+class VolumeHistory(Base):
+    """Daily share volume for the research history (same keys as ``price_history``), to tell stale or thin stocks apart."""
+
+    __tablename__ = "volume_history"
+
+    ticker: Mapped[str] = mapped_column(String(16), primary_key=True)
+    date: Mapped[date] = mapped_column(Date, primary_key=True)
+    volume: Mapped[float] = mapped_column(Double, nullable=False)
+
+
+class CompanyCik(Base):
+    """Index ticker -> SEC company number (CIK) with the company's SIC code, for the research balance-sheet data."""
+
+    __tablename__ = "company_cik"
+
+    ticker: Mapped[str] = mapped_column(String(16), primary_key=True)
+    cik: Mapped[int] = mapped_column(Integer, nullable=False, index=True)
+    name: Mapped[str] = mapped_column(String(255), nullable=False)
+    sic: Mapped[str | None] = mapped_column(String(8), nullable=True)
+    method: Mapped[str] = mapped_column(String(16), nullable=False)
+
+
+class Fundamental(Base):
+    """One number from a 10-K / 10-Q (whole company, dollars or shares), kept with the day it was filed."""
+
+    __tablename__ = "fundamentals"
+
+    cik: Mapped[int] = mapped_column(Integer, primary_key=True)
+    tag: Mapped[str] = mapped_column(String(100), primary_key=True)
+    ddate: Mapped[date] = mapped_column(Date, primary_key=True)  # the day the value refers to
+    qtrs: Mapped[int] = mapped_column(Integer, primary_key=True)  # 0 = a balance on that day, else the length in quarters
+    filed: Mapped[date] = mapped_column(Date, primary_key=True)
+    value: Mapped[float] = mapped_column(Double, nullable=False)
+    form: Mapped[str] = mapped_column(String(8), nullable=False)
+
+
 class BacktestRun(Base):
     __tablename__ = "backtest_runs"
 

@@ -63,3 +63,20 @@ def test_drawdown_and_summary():
 def test_risk_free_rate_lowers_sharpe(prices):
     rets = prices["A"].pct_change().dropna()
     assert performance_summary(rets, 0.05)["sharpe"] < performance_summary(rets, 0.0)["sharpe"]
+
+
+def test_gross_return_splits_into_long_and_short_and_into_assets(prices):
+    w = pd.DataFrame(np.nan, index=prices.index, columns=prices.columns)
+    w.iloc[5] = [0.4, -0.3, 0.2, -0.1]
+    w.iloc[200] = [-0.2, 0.5, -0.3, 0.1]
+    result = run_backtest(prices, w, cost_rate=0.0, attribution=True)
+    np.testing.assert_allclose((result.long_returns + result.short_returns).to_numpy(),
+                               result.gross_returns.to_numpy(), atol=1e-12)
+    assert result.asset_returns is not None
+    np.testing.assert_allclose(result.asset_returns.sum(axis=1).to_numpy(),
+                               result.gross_returns.to_numpy(), atol=1e-6)
+    assert result.long_returns.index.equals(result.gross_returns.index)
+
+
+def test_attribution_is_off_by_default(prices):
+    assert run_backtest(prices, buy_and_hold(prices)).asset_returns is None

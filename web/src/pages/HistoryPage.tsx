@@ -5,8 +5,8 @@ import { Button, Card, ErrorBanner, Spinner } from '../components/ui'
 import { useI18n } from '../i18n/context'
 import { ApiError, api, type BacktestDetail, type BacktestSummary } from '../lib/api'
 import { loadAdminKey, saveAdminKey } from '../lib/admin'
+import { MAX_COMPARE } from '../lib/limits'
 
-const MAX_COMPARE = 4
 
 export function HistoryPage() {
   const { t, f, names } = useI18n()
@@ -133,10 +133,7 @@ export function HistoryPage() {
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-lg font-semibold text-ink">{t.history.title}</h1>
-          <p className="text-sm text-ink-2">{t.history.subtitle(MAX_COMPARE)}</p>
-        </div>
+        <span />
 
         {adminEnabled && (
           <div className="flex flex-wrap items-center gap-2">

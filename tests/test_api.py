@@ -1,3 +1,5 @@
+import json
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -393,3 +395,129 @@ def test_search_skips_yahoo_when_busy(client, yahoo_search, monkeypatch):
 @pytest.mark.parametrize("params", [{}, {"q": ""}, {"q": "x" * 41}, {"q": "app", "limit": 0}, {"q": "app", "limit": 16}])
 def test_search_rejects_bad_input(client, params):
     assert client.get("/tickers/search", params=params).status_code == 422
+
+
+def _research_report() -> dict:
+    variant = {
+        "id": "bh_monitor", "correction": "bh", "monitor": True, "risk_exits": 3, "sharpe_net": 0.04,
+        "sharpe_net_ci": [-0.4, 0.5], "sharpe_gross": 0.08, "cagr": 0.001, "total_return": 0.01,
+        "volatility": 0.02, "max_drawdown": -0.03, "beta_to_spy": 0.0, "avg_gross_exposure": 0.1,
+        "annual_turnover": 0.5, "yearly": {"2013": 0.001}, "equity": [1.0, 1.001],
+    }
+    return {
+        "meta": {"generated_at": "2026-01-01", "data_start": "2010-01-01", "data_end": "2025-12-31",
+                 "trading_start": "2013-01-04", "trading_end": "2025-12-31", "n_tickers": 700},
+        "protocol": {"formation_days": 756, "trading_days": 63, "top_k": 20, "max_pvalue": 0.05,
+                     "half_life_range": [5.0, 60.0], "max_pairs_per_stock": 2, "entry_z": 2.0, "exit_z": 0.0,
+                     "stop_z": None, "cost_rate": 0.001, "alpha": 0.05, "delisting_writedown": 0.3,
+                     "primary": "bh_monitor",
+                     "variants": [{"id": "bh_monitor", "correction": "bh", "monitor": True}]},
+        "dates": ["2013-01-04", "2013-01-11"],
+        "variants": [variant],
+        "benchmark": {"id": "spy", "sharpe_net": 0.9, "cagr": 0.14, "max_drawdown": -0.3, "total_return": 4.0,
+                      "yearly": {"2013": 0.3}, "equity": [1.0, 1.01]},
+        "pairs": {"periods": [{"period_start": "2013-01-04", "n_tested": 900, "n_raw": 60, "n_bh": 2,
+                               "n_bonferroni": 1, "n_selected_raw": 20, "n_selected_bh": 2,
+                               "raw_selected_not_bh": 18}],
+                  "summary": {"n_periods": 1, "avg_tested": 900.0, "avg_by_luck_alone": 45.0, "avg_raw": 60.0,
+                              "avg_bh": 2.0, "avg_bonferroni": 1.0, "avg_selected_raw": 20.0,
+                              "avg_selected_bh": 2.0, "periods_without_bh_pairs": 0,
+                              "share_raw_selected_not_bh": 0.9}},
+        "coverage": {"avg_members_tradable": 0.6, "min_members_tradable": 0.5},
+        "verdict": "no_evidence",
+    }
+
+
+def test_research_is_served_from_the_published_file(client, tmp_path, monkeypatch):
+    import api.main
+
+    path = tmp_path / "research.json"
+    path.write_text(json.dumps(_research_report()), encoding="utf-8")
+    monkeypatch.setattr(api.main, "RESEARCH_FILE", path)
+    res = client.get("/research")
+    assert res.status_code == 200, res.text
+    assert res.json() == _research_report()
+
+
+def test_research_is_404_until_a_result_is_published(client, tmp_path, monkeypatch):
+    import api.main
+
+    monkeypatch.setattr(api.main, "RESEARCH_FILE", tmp_path / "missing.json")
+    assert client.get("/research").status_code == 404
+
+
+def test_extended_research_is_served_as_published_and_404_before(client, tmp_path, monkeypatch):
+    import api.main
+
+    doc = {"meta": {"generated_at": "2026-11-01"}, "protocol": {"exploratory": True}, "dates": ["2013-01-04"],
+           "variants": [{"id": "eg_raw", "sharpe_net": 0.04}], "benchmark": {"sharpe_net": 0.9},
+           "overlap": {"avg_jaccard": 0.07}, "depth": [], "bootstrap": [], "grid": {}, "live": {"band": {}}}
+    monkeypatch.setattr(api.main, "RESEARCH_EXTENDED_FILE", tmp_path / "missing.json")
+    assert client.get("/research/extended").status_code == 404
+    path = tmp_path / "research_extended.json"
+    path.write_text(json.dumps(doc), encoding="utf-8")
+    monkeypatch.setattr(api.main, "RESEARCH_EXTENDED_FILE", path)
+    res = client.get("/research/extended")
+    assert res.status_code == 200, res.text
+    assert res.json() == doc
+
+
+def test_pair_diagnostics_are_served_as_published_and_404_before(client, tmp_path, monkeypatch):
+    import api.main
+
+    doc = {"meta": {"trading_start": "2013-01-04"}, "protocol": {"exploratory": True},
+           "variants": [{"id": "eg_raw", "summary": {"groups": {"multi": {"share": 0.2}}}}]}
+    monkeypatch.setattr(api.main, "RESEARCH_PAIRS_FILE", tmp_path / "missing.json")
+    assert client.get("/research/pairs").status_code == 404
+    path = tmp_path / "research_pairs.json"
+    path.write_text(json.dumps(doc), encoding="utf-8")
+    monkeypatch.setattr(api.main, "RESEARCH_PAIRS_FILE", path)
+    res = client.get("/research/pairs")
+    assert res.status_code == 200, res.text
+    assert res.json() == doc
+
+
+def test_selection_diagnostics_are_served_as_published_and_404_before(client, tmp_path, monkeypatch):
+    import api.main
+
+    doc = {"meta": {"trading_start": "2013-01-04"}, "protocol": {"exploratory": True}, "quality": {"engle_granger": {"pairs": 1}},
+           "variants": [{"id": "eg_cross", "sharpe_net": 0.1}], "benchmark": {"regimes": {}}, "sector_vol": {}, "sub_industry": {}}
+    monkeypatch.setattr(api.main, "RESEARCH_DIAGNOSTICS_FILE", tmp_path / "missing.json")
+    assert client.get("/research/diagnostics").status_code == 404
+    path = tmp_path / "research_diagnostics.json"
+    path.write_text(json.dumps(doc), encoding="utf-8")
+    monkeypatch.setattr(api.main, "RESEARCH_DIAGNOSTICS_FILE", path)
+    res = client.get("/research/diagnostics")
+    assert res.status_code == 200, res.text
+    assert res.json() == doc
+
+
+
+def test_research_checks_are_served_as_published_and_404_before(client, tmp_path, monkeypatch):
+    import api.main
+
+    doc = {"meta": {"trading_start": "2013-01-04"}, "protocol": {"exploratory": True},
+           "runs": [{"id": "eg_raw", "group": "base", "sharpe_net": 0.04}], "benchmark": {"risk": {}}, "overlaps": [], "tests": {}}
+    monkeypatch.setattr(api.main, "RESEARCH_CHECKS_FILE", tmp_path / "missing.json")
+    assert client.get("/research/checks").status_code == 404
+    path = tmp_path / "research_checks.json"
+    path.write_text(json.dumps(doc), encoding="utf-8")
+    monkeypatch.setattr(api.main, "RESEARCH_CHECKS_FILE", path)
+    res = client.get("/research/checks")
+    assert res.status_code == 200, res.text
+    assert res.json() == doc
+
+
+def test_the_long_history_study_is_served_as_published_and_404_before(client, tmp_path, monkeypatch):
+    import api.main
+
+    doc = {"meta": {"data_start": "1962-01-02"}, "protocol": {"upper_bound": True}, "coverage": [{"year": 1962, "tickers_with_price": 27}],
+           "rules": [{"id": "eg_raw", "eras": {"1996_2002": None}}], "check": {}}
+    monkeypatch.setattr(api.main, "RESEARCH_HISTORY_FILE", tmp_path / "missing.json")
+    assert client.get("/research/history").status_code == 404
+    path = tmp_path / "research_history.json"
+    path.write_text(json.dumps(doc), encoding="utf-8")
+    monkeypatch.setattr(api.main, "RESEARCH_HISTORY_FILE", path)
+    res = client.get("/research/history")
+    assert res.status_code == 200, res.text
+    assert res.json() == doc

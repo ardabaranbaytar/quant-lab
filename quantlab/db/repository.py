@@ -11,7 +11,15 @@ from sqlalchemy import delete, func, insert, select
 from sqlalchemy.engine import CursorResult
 from sqlalchemy.orm import Session
 
-from quantlab.db.models import BacktestPoint, BacktestRun, Price
+from quantlab.db.models import (
+    BacktestPoint,
+    BacktestRun,
+    CompanyCik,
+    Fundamental,
+    Price,
+    PriceHistory,
+    VolumeHistory,
+)
 from quantlab.engine import BacktestResult
 from quantlab.metrics import drawdown
 
@@ -50,6 +58,143 @@ def load_prices(session: Session, tickers: Iterable[str], start, end) -> pd.Data
     wide.index = pd.DatetimeIndex(wide.index)
     wide.columns.name = None
     return wide
+
+
+HISTORY_CHUNK = 20_000
+
+
+def save_price_history(session: Session, prices: pd.DataFrame) -> int:
+    """Replace the stored research history of every ticker in ``prices`` (dates x tickers) and return the rows written.
+
+    Whole tickers are replaced, never merged: adjusted closes of different download dates do not line up, so a
+    ticker's history is always one consistent download. Rows go in chunks to keep each statement small.
+    """
+    long = cast(pd.Series, prices.stack(future_stack=True)).dropna().rename("close").reset_index()
+    long.columns = ["date", "ticker", "close"]
+    if long.empty:
+        return 0
+    long["date"] = pd.to_datetime(long["date"]).dt.date
+    tickers = sorted(long["ticker"].unique())
+    for i in range(0, len(tickers), 200):
+        session.execute(delete(PriceHistory).where(PriceHistory.ticker.in_(tickers[i : i + 200])))
+    records = cast(list[dict[str, Any]], long.to_dict("records"))
+    for i in range(0, len(records), HISTORY_CHUNK):
+        session.execute(insert(PriceHistory), records[i : i + HISTORY_CHUNK])
+    return len(records)
+
+
+def load_price_history(session: Session, tickers: Iterable[str] | None = None, start=None, end=None) -> pd.DataFrame:
+    """Research history as a wide frame (dates x tickers); every stored ticker when ``tickers`` is None."""
+    query = select(PriceHistory.date, PriceHistory.ticker, PriceHistory.close)
+    if tickers is not None:
+        query = query.where(PriceHistory.ticker.in_(list(tickers)))
+    if start is not None:
+        query = query.where(PriceHistory.date >= start)
+    if end is not None:
+        query = query.where(PriceHistory.date <= end)
+    rows = session.execute(query).all()
+    if not rows:
+        return pd.DataFrame()
+    wide = pd.DataFrame(rows, columns=["date", "ticker", "close"]).pivot(index="date", columns="ticker", values="close").sort_index()
+    wide.index = pd.DatetimeIndex(wide.index)
+    wide.columns.name = None
+    return wide
+
+
+def save_volume_history(session: Session, volume: pd.DataFrame) -> int:
+    """Replace the stored research volume of every ticker in ``volume`` (dates x tickers) and return the rows written."""
+    long = cast(pd.Series, volume.stack(future_stack=True)).dropna().rename("volume").reset_index()
+    long.columns = ["date", "ticker", "volume"]
+    if long.empty:
+        return 0
+    long["date"] = pd.to_datetime(long["date"]).dt.date
+    tickers = sorted(long["ticker"].unique())
+    for i in range(0, len(tickers), 200):
+        session.execute(delete(VolumeHistory).where(VolumeHistory.ticker.in_(tickers[i : i + 200])))
+    records = cast(list[dict[str, Any]], long.to_dict("records"))
+    for i in range(0, len(records), HISTORY_CHUNK):
+        session.execute(insert(VolumeHistory), records[i : i + HISTORY_CHUNK])
+    return len(records)
+
+
+def delete_history(session: Session, tickers: Iterable[str]) -> None:
+    """Remove the research prices and volume of the given tickers."""
+    wanted = sorted(set(tickers))
+    for i in range(0, len(wanted), 200):
+        session.execute(delete(PriceHistory).where(PriceHistory.ticker.in_(wanted[i : i + 200])))
+        session.execute(delete(VolumeHistory).where(VolumeHistory.ticker.in_(wanted[i : i + 200])))
+
+
+def load_volume_history(session: Session, tickers: Iterable[str] | None = None) -> pd.DataFrame:
+    """Research volume as a wide frame (dates x tickers)."""
+    query = select(VolumeHistory.date, VolumeHistory.ticker, VolumeHistory.volume)
+    if tickers is not None:
+        query = query.where(VolumeHistory.ticker.in_(list(tickers)))
+    rows = session.execute(query).all()
+    if not rows:
+        return pd.DataFrame()
+    wide = pd.DataFrame(rows, columns=["date", "ticker", "volume"]).pivot(index="date", columns="ticker", values="volume").sort_index()
+    wide.index = pd.DatetimeIndex(wide.index)
+    wide.columns.name = None
+    return wide
+
+
+# ----------------------------------------------------------------- company statements (SEC)
+
+
+def save_company_cik(session: Session, table: pd.DataFrame) -> int:
+    """Replace the whole ticker -> CIK table (columns ticker, cik, name, sic, method)."""
+    session.execute(delete(CompanyCik))
+    records = cast(list[dict[str, Any]], table[["ticker", "cik", "name", "sic", "method"]].astype(object).where(table.notna(), None).to_dict("records"))
+    for rec in records:
+        rec["cik"] = int(rec["cik"])
+    for i in range(0, len(records), HISTORY_CHUNK):
+        session.execute(insert(CompanyCik), records[i : i + HISTORY_CHUNK])
+    return len(records)
+
+
+def load_company_cik(session: Session) -> pd.DataFrame:
+    rows = session.execute(select(CompanyCik.ticker, CompanyCik.cik, CompanyCik.name, CompanyCik.sic, CompanyCik.method)).all()
+    return pd.DataFrame(rows, columns=["ticker", "cik", "name", "sic", "method"]).sort_values("ticker").reset_index(drop=True)
+
+
+def save_fundamentals(session: Session, facts: pd.DataFrame) -> int:
+    """Replace the stored statements of every company in ``facts`` (columns cik, tag, ddate, qtrs, filed, value, form)."""
+    if facts.empty:
+        return 0
+    facts = facts.copy()
+    for col in ("ddate", "filed"):
+        facts[col] = pd.to_datetime(facts[col]).dt.date
+    ciks = sorted(int(c) for c in facts["cik"].unique())
+    for i in range(0, len(ciks), 200):
+        session.execute(delete(Fundamental).where(Fundamental.cik.in_(ciks[i : i + 200])))
+    records = cast(list[dict[str, Any]], facts[["cik", "tag", "ddate", "qtrs", "filed", "value", "form"]].astype(object).to_dict("records"))
+    for rec in records:
+        rec["cik"], rec["qtrs"], rec["value"] = int(rec["cik"]), int(rec["qtrs"]), float(rec["value"])
+    for i in range(0, len(records), HISTORY_CHUNK):
+        session.execute(insert(Fundamental), records[i : i + HISTORY_CHUNK])
+    return len(records)
+
+
+def load_fundamentals(session: Session, ciks: Iterable[int] | None = None) -> pd.DataFrame:
+    """Stored statement numbers (columns cik, tag, ddate, qtrs, filed, value, form); every company when ``ciks`` is None."""
+    query = select(Fundamental.cik, Fundamental.tag, Fundamental.ddate, Fundamental.qtrs, Fundamental.filed, Fundamental.value, Fundamental.form)
+    if ciks is not None:
+        query = query.where(Fundamental.cik.in_([int(c) for c in ciks]))
+    out = pd.DataFrame(session.execute(query).all(), columns=["cik", "tag", "ddate", "qtrs", "filed", "value", "form"])
+    out["ddate"] = pd.to_datetime(out["ddate"])
+    out["filed"] = pd.to_datetime(out["filed"])
+    return out
+
+
+def history_coverage(session: Session) -> pd.DataFrame:
+    """First date, last date and number of days stored for each ticker of the research history."""
+    rows = session.execute(
+        select(PriceHistory.ticker, func.min(PriceHistory.date), func.max(PriceHistory.date), func.count())
+        .group_by(PriceHistory.ticker)
+    ).all()
+    out = pd.DataFrame(rows, columns=["ticker", "first", "last", "days"])
+    return out.sort_values("ticker").reset_index(drop=True)
 
 
 def price_coverage(session: Session, tickers: Iterable[str]) -> dict[str, tuple]:

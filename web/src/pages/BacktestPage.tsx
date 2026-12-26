@@ -6,12 +6,13 @@ import { Button, Card, ErrorBanner, Field, Spinner } from '../components/ui'
 import { useI18n } from '../i18n/context'
 import { api, type BacktestDetail, type ParamValue, type StrategyInfo } from '../lib/api'
 
-const PRESETS: { id: 'spyTrend' | 'megaCap' | 'pairs' | 'sectorEtfs'; strategy: string; tickers: string[] }[] = [
+const PRESETS: { id: 'spyTrend' | 'sectorMomentum' | 'pairs' | 'sectorEtfs'; strategy: string; tickers: string[] }[] = [
   { id: 'spyTrend', strategy: 'ts_momentum', tickers: ['SPY'] },
   {
-    id: 'megaCap',
+    // The nine original SPDR sectors: a universe fixed by rule since 1998, not picked from today's winners.
+    id: 'sectorMomentum',
     strategy: 'cross_sectional_momentum',
-    tickers: ['AAPL', 'MSFT', 'GOOGL', 'AMZN', 'META', 'NVDA', 'JPM', 'JNJ', 'XOM', 'PG', 'KO', 'PEP', 'WMT', 'UNH', 'HD'],
+    tickers: ['XLB', 'XLE', 'XLF', 'XLI', 'XLK', 'XLP', 'XLU', 'XLV', 'XLY'],
   },
   { id: 'pairs', strategy: 'pairs_trading', tickers: ['V', 'MA'] },
   { id: 'sectorEtfs', strategy: 'mean_reversion', tickers: ['XLK', 'XLF', 'XLE', 'XLV', 'XLI', 'XLP'] },
@@ -23,7 +24,7 @@ export function BacktestPage() {
   const [strategies, setStrategies] = useState<StrategyInfo[]>([])
   const [strategy, setStrategy] = useState(search.get('strategy') ?? 'cross_sectional_momentum')
   const [tickers, setTickers] = useState<string[]>(
-    search.get('tickers')?.split(',').filter(Boolean) ?? PRESETS[1].tickers,
+    search.get('tickers')?.split(',').filter(Boolean) ?? PRESETS.find((p) => p.id === 'sectorMomentum')!.tickers,
   )
   const [start, setStart] = useState(search.get('start') ?? '2015-01-01')
   const [end, setEnd] = useState(search.get('end') ?? '2024-12-31')
@@ -208,10 +209,7 @@ export function BacktestPage() {
         ) : (
           !loading && (
             <div className="space-y-6">
-              <div>
-                <h1 className="text-2xl font-semibold text-ink">{t.backtest.emptyTitle}</h1>
-                <p className="mt-1.5 text-sm text-ink-2">{t.backtest.emptyText}</p>
-              </div>
+              <h2 className="font-serif text-2xl font-semibold text-ink">{t.backtest.emptyTitle}</h2>
 
               <div className="grid gap-4 @3xl:grid-cols-2">
                 {PRESETS.map((p) => (

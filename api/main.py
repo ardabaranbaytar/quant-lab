@@ -14,6 +14,7 @@ import threading
 import time
 from collections.abc import Iterator
 from contextlib import asynccontextmanager
+from pathlib import Path
 from typing import Annotated
 
 import pandas as pd
@@ -36,6 +37,12 @@ from api.schemas import (
     PairScanRequest,
     PairScanResponse,
     Point,
+    ResearchChecksReport,
+    ResearchDiagnosticsReport,
+    ResearchExtended,
+    ResearchHistoryReport,
+    ResearchPairsReport,
+    ResearchReport,
     SecurityHit,
     StrategyInfo,
     TickerCheckRequest,
@@ -349,6 +356,66 @@ def pair_scan(req: PairScanRequest, session: SessionDep):
     table = scan_pairs(ffill_within_life(prices))
     table["half_life"] = table["half_life"].map(lambda x: x if math.isfinite(x) else None)
     return {"pairs": table.to_dict("records"), "skipped": skipped}
+
+
+# ---------------------------------------------------------------- research
+# The published study result (python -m studies.research). Read-only and cheap: it only serves
+# the file that is checked in next to the code, nothing is computed per request.
+
+RESEARCH_FILE = Path(__file__).resolve().parents[1] / "reports" / "research.json"
+RESEARCH_EXTENDED_FILE = RESEARCH_FILE.with_name("research_extended.json")
+RESEARCH_PAIRS_FILE = RESEARCH_FILE.with_name("research_pairs.json")
+RESEARCH_DIAGNOSTICS_FILE = RESEARCH_FILE.with_name("research_diagnostics.json")
+RESEARCH_CHECKS_FILE = RESEARCH_FILE.with_name("research_checks.json")
+RESEARCH_HISTORY_FILE = RESEARCH_FILE.with_name("research_history.json")
+
+
+@app.get("/research", response_model=ResearchReport)
+def research() -> ResearchReport:
+    try:
+        return ResearchReport.model_validate_json(RESEARCH_FILE.read_text(encoding="utf-8"))
+    except FileNotFoundError as exc:
+        raise HTTPException(404, "No research result has been published yet") from exc
+
+
+@app.get("/research/extended", response_model=ResearchExtended)
+def research_extended() -> ResearchExtended:
+    try:
+        return ResearchExtended.model_validate_json(RESEARCH_EXTENDED_FILE.read_text(encoding="utf-8"))
+    except FileNotFoundError as exc:
+        raise HTTPException(404, "No extended research result has been published yet") from exc
+
+
+@app.get("/research/pairs", response_model=ResearchPairsReport)
+def research_pairs() -> ResearchPairsReport:
+    try:
+        return ResearchPairsReport.model_validate_json(RESEARCH_PAIRS_FILE.read_text(encoding="utf-8"))
+    except FileNotFoundError as exc:
+        raise HTTPException(404, "No pair diagnostics have been published yet") from exc
+
+
+@app.get("/research/diagnostics", response_model=ResearchDiagnosticsReport)
+def research_diagnostics() -> ResearchDiagnosticsReport:
+    try:
+        return ResearchDiagnosticsReport.model_validate_json(RESEARCH_DIAGNOSTICS_FILE.read_text(encoding="utf-8"))
+    except FileNotFoundError as exc:
+        raise HTTPException(404, "No selection diagnostics have been published yet") from exc
+
+
+@app.get("/research/history", response_model=ResearchHistoryReport)
+def research_history() -> ResearchHistoryReport:
+    try:
+        return ResearchHistoryReport.model_validate_json(RESEARCH_HISTORY_FILE.read_text(encoding="utf-8"))
+    except FileNotFoundError as exc:
+        raise HTTPException(404, "No long-history study has been published yet") from exc
+
+
+@app.get("/research/checks", response_model=ResearchChecksReport)
+def research_checks() -> ResearchChecksReport:
+    try:
+        return ResearchChecksReport.model_validate_json(RESEARCH_CHECKS_FILE.read_text(encoding="utf-8"))
+    except FileNotFoundError as exc:
+        raise HTTPException(404, "No research checks have been published yet") from exc
 
 
 # ------------------------------------------------------------- paper bots

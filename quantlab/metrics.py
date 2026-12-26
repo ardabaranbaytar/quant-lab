@@ -13,6 +13,37 @@ def drawdown(returns: pd.Series) -> pd.Series:
     return equity / equity.cummax() - 1
 
 
+def sharpe_interval(
+    returns: pd.Series,
+    level: float = 0.95,
+    block: int = 21,
+    n_boot: int = 2000,
+    seed: int = 0,
+    periods_per_year: int = TRADING_DAYS,
+) -> tuple[float, float]:
+    """Moving-block bootstrap interval for the annualised Sharpe ratio (risk-free rate 0).
+
+    A pair trade lasts days, so daily returns are autocorrelated; resampling single days
+    would understate the noise. Whole blocks of ``block`` days are resampled instead.
+    ``(nan, nan)`` when the series never varies (e.g. a strategy that never trades).
+    """
+    r = returns.dropna().to_numpy(dtype=float)
+    n = len(r)
+    if n < 2 * block:
+        raise ValueError(f"Need at least {2 * block} returns for a block of {block} days")
+    rng = np.random.default_rng(seed)
+    n_blocks = -(-n // block)
+    starts = rng.integers(0, n, size=(n_boot, n_blocks))
+    idx = ((starts[:, :, None] + np.arange(block)) % n).reshape(n_boot, -1)[:, :n]
+    sample = r[idx]
+    std = sample.std(axis=1, ddof=1)
+    sharpe = sample.mean(axis=1)[std > 0] / std[std > 0] * np.sqrt(periods_per_year)
+    if len(sharpe) == 0:
+        return float("nan"), float("nan")
+    lo, hi = np.quantile(sharpe, [(1 - level) / 2, 1 - (1 - level) / 2])
+    return float(lo), float(hi)
+
+
 def performance_summary(
     returns: pd.Series,
     risk_free_rate: float = 0.0,
