@@ -23,6 +23,7 @@ export const en = {
   footer: 'Research and education only — not investment advice. Data: Yahoo Finance.',
 
   opening: {
+    cover: 'What the backtest doesn’t say.',
     skip: 'Skip to the bot',
     chart: 'Total return of the same strategy, before and after hindsight is removed',
     index: 'S&P 500, buy and hold',

@@ -129,6 +129,18 @@ select:focus {
 .rise {
   animation: rise 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) both;
 }
+.strike {
+  transform: rotate(-4deg);
+  animation: strike 0.5s cubic-bezier(0.5, 0, 0.2, 1) 0.9s both;
+}
+@keyframes strike {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
 @keyframes draw-line {
   from {
     stroke-dashoffset: 1;
@@ -166,6 +178,7 @@ select:focus {
 @media (prefers-reduced-motion: reduce) {
   .draw-line,
   .grow-bar,
+  .strike,
   .rise {
     animation: none;
   }

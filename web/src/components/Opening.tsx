@@ -73,6 +73,28 @@ export function Opening({ onSkip }: { onSkip: () => void }) {
 
   return (
     <section className="snap-story -mx-4 -mt-6 sm:-mx-6 lg:-mx-8">
+      {/* The cover: the number is shown, struck through, and the real one takes its place. */}
+      <div data-snap className="relative flex flex-col items-center justify-center overflow-hidden px-4 text-center" style={{ height: 'calc(100svh - var(--top))' }}>
+        <div aria-hidden className="scene-print absolute inset-0" />
+        <p className="relative font-serif text-6xl leading-none font-semibold text-muted tabular-nums sm:text-8xl">
+          <span className="relative inline-block px-2">
+            {f.pct(BIASED / 100, 0)}
+            <span aria-hidden className="strike absolute top-1/2 -right-1 -left-1 h-[0.1em] rounded-full bg-critical" />
+          </span>
+        </p>
+        <p className="rise relative mt-1 font-serif text-[7rem] leading-none font-semibold text-ink tabular-nums sm:text-[13rem]" style={{ animationDelay: '1.5s' }}>
+          {f.pct(HONEST / 100, 0)}
+        </p>
+        <h1 className="rise relative mt-4 font-serif text-2xl text-ink-2 italic sm:text-4xl" style={{ animationDelay: '2s' }}>
+          {t.opening.cover}
+        </h1>
+        <p className="relative mt-8 text-xs font-semibold tracking-[0.35em] text-muted uppercase">quant-lab</p>
+        <button type="button" onClick={onSkip} className="absolute bottom-4 left-4 text-xs font-medium text-ink-2 underline-offset-4 hover:underline sm:left-8">
+          {t.opening.skip} ↓
+        </button>
+      </div>
+
+      <div>
       <div className="opening-stage sticky flex flex-col overflow-hidden" style={{ top: 'var(--top)', height: 'calc(100svh - var(--top))' }}>
         <div aria-hidden className="scene-print absolute inset-0" />
         <div aria-hidden className="scene-shade absolute inset-0" />
@@ -120,6 +142,7 @@ export function Opening({ onSkip }: { onSkip: () => void }) {
             </div>
           </article>
         ))}
+      </div>
       </div>
     </section>
   )

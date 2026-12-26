@@ -7,6 +7,7 @@ export const de: Messages = {
   footer: 'Nur für Forschung und Bildung – keine Anlageberatung. Daten: Yahoo Finance.',
 
   opening: {
+    cover: 'Was der Backtest verschweigt.',
     skip: 'Zum Bot',
     chart: 'Gesamtrendite derselben Strategie, vor und nach Entfernen des Rückschauwissens',
     index: 'S&P 500, kaufen und halten',

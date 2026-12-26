@@ -9,6 +9,7 @@ export const tr: Messages = {
   footer: 'Yalnızca araştırma ve eğitim amaçlıdır; yatırım tavsiyesi değildir. Veri: Yahoo Finance.',
 
   opening: {
+    cover: 'Backtest’in söylemediği.',
     skip: 'Bota geç',
     chart: 'Aynı stratejinin toplam getirisi, sonradan bilinen bilgi çıkarılmadan önce ve sonra',
     index: 'S&P 500, al ve tut',
