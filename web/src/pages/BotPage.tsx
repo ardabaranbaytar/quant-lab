@@ -16,6 +16,7 @@ import {
   type BotFill,
   type BotStatus,
   type BotSummary,
+  type BotTrade,
 } from '../lib/api'
 
 interface BotData {
@@ -23,6 +24,7 @@ interface BotData {
   equity: BotEquityPoint[]
   fills: BotFill[]
   events: BotEvent[]
+  trades: BotTrade[]
 }
 
 /** Calendar days without a new bar before the bot counts as stale (covers long weekends). */
@@ -35,13 +37,14 @@ function staleness(lastDate: string | null, now = new Date()) {
 }
 
 async function fetchBot(bot: string): Promise<BotData> {
-  const [status, equity, fills, events] = await Promise.all([
+  const [status, equity, fills, events, trades] = await Promise.all([
     api.bot(bot),
     api.botEquity(bot),
     api.botFills(bot),
     api.botEvents(bot),
+    api.botTrades(bot),
   ])
-  return { status, equity, fills, events }
+  return { status, equity, fills, events, trades }
 }
 
 function EmptyState() {
@@ -154,7 +157,7 @@ export function BotPage() {
           </div>
           {/* Wide: the two long lists sit side by side instead of one under the other. */}
           <div className="grid items-start gap-5 *:min-w-0 grid-cols-[minmax(0,1fr)] @6xl:grid-cols-2">
-            <EventsCard events={data.events} />
+            <EventsCard events={data.events} trades={data.trades} />
             <FillsCard fills={data.fills} />
           </div>
         </>

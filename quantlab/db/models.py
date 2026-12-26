@@ -147,6 +147,29 @@ class PaperFill(Base):
     cost: Mapped[float] = mapped_column(Double)
 
 
+class BotTrade(Base):
+    """One closed pair trade, priced at its own entry and exit fills."""
+
+    __tablename__ = "bot_trades"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    bot: Mapped[str] = mapped_column(String(64), index=True)
+    pair: Mapped[str] = mapped_column(String(40))
+    pos: Mapped[int] = mapped_column(Integer)  # +1 long the spread, -1 short
+    reason: Mapped[str] = mapped_column(String(16))  # the event that closed it
+    entry_date: Mapped[date] = mapped_column(Date)  # fill days
+    close_date: Mapped[date] = mapped_column(Date)  # exit decision (the event's date)
+    exit_date: Mapped[date] = mapped_column(Date, index=True)
+    shares_a: Mapped[float] = mapped_column(Double)
+    shares_b: Mapped[float] = mapped_column(Double)
+    entry_price_a: Mapped[float] = mapped_column(Double)
+    entry_price_b: Mapped[float] = mapped_column(Double)
+    exit_price_a: Mapped[float] = mapped_column(Double)
+    exit_price_b: Mapped[float] = mapped_column(Double)
+    cost: Mapped[float] = mapped_column(Double)
+    pnl: Mapped[float] = mapped_column(Double)  # after costs
+
+
 class BotEvent(Base):
     """Pair-level decisions: entry, exit, stop, risk_exit, delisted, reselect..."""
 

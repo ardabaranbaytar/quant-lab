@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Area, AreaChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { Pnl } from '../components/bot/Pnl'
 import { Cover } from '../components/Cover'
 import { Button, Card, ErrorBanner, Spinner } from '../components/ui'
 import { useI18n } from '../i18n/context'
-import { api, type BotEquityPoint, type BotEvent, type BotStatus } from '../lib/api'
-import { eventMeta } from '../lib/bot'
+import { api, type BotEquityPoint, type BotEvent, type BotStatus, type BotTrade } from '../lib/api'
+import { eventMeta, pnlByEvent } from '../lib/bot'
 
 const PAGE = 10
 
@@ -13,17 +14,23 @@ interface Data {
   status: BotStatus
   equity: BotEquityPoint[]
   events: BotEvent[]
+  closed: BotTrade[]
 }
 
 async function load(): Promise<Data> {
   const [first] = await api.bots()
   if (!first) throw new Error('no bot')
-  const [status, equity, events] = await Promise.all([api.bot(first.name), api.botEquity(first.name), api.botEvents(first.name)])
-  return { status, equity, events }
+  const [status, equity, events, closed] = await Promise.all([
+    api.bot(first.name),
+    api.botEquity(first.name),
+    api.botEvents(first.name),
+    api.botTrades(first.name),
+  ])
+  return { status, equity, events, closed }
 }
 
 /** What happened, in words: z above zero means the first stock is the expensive one, so it is sold. */
-function Trade({ event }: { event: BotEvent }) {
+function Trade({ event, pnl }: { event: BotEvent; pnl?: number }) {
   const { t, f } = useI18n()
   const [a, b] = event.pair.split('/')
   const opened = event.event === 'entry'
@@ -38,6 +45,7 @@ function Trade({ event }: { event: BotEvent }) {
         {opened ? t.simple.opened : forced ? t.simple.forced : t.simple.closed}
       </span>
       <span className="text-base text-ink">{opened ? t.simple.buySell(bought, sold) : t.simple.pairClosed(a, b)}</span>
+      {pnl !== undefined && <Pnl value={pnl} />}
     </li>
   )
 }
@@ -48,7 +56,8 @@ function Summary({ data }: { data: Data }) {
   const capital = data.status.config.capital
   const last = data.equity.at(-1)
   const gain = last ? last.equity - capital : 0
-  const trades = data.events.filter((e) => e.event === 'entry' || e.event === 'exit' || (eventMeta(e.event).group === 'risk' && e.pair !== '*'))
+  const trades = data.events.filter((e) => e.event === 'entry' || e.event === 'exit' || e.event === 'period_close' || (eventMeta(e.event).group === 'risk' && e.pair !== '*'))
+  const pnlOf = pnlByEvent(data.closed)
   const tone = gain >= 0 ? 'text-good' : 'text-critical'
 
   return (
@@ -93,7 +102,7 @@ function Summary({ data }: { data: Data }) {
         ) : (
           <ul>
             {trades.slice(0, shown).map((e) => (
-              <Trade key={`${e.date}-${e.pair}-${e.event}`} event={e} />
+              <Trade key={`${e.date}-${e.pair}-${e.event}`} event={e} pnl={pnlOf(e)} />
             ))}
           </ul>
         )}

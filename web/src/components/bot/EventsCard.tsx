@@ -1,16 +1,18 @@
 import { useMemo, useState } from 'react'
-import type { BotEvent } from '../../lib/api'
+import type { BotEvent, BotTrade } from '../../lib/api'
 import { useI18n } from '../../i18n/context'
-import { eventMeta, type EventGroup } from '../../lib/bot'
+import { eventMeta, pnlByEvent, type EventGroup } from '../../lib/bot'
 import { Button, Card, Segmented } from '../ui'
 import { Badge } from './Badge'
+import { Pnl } from './Pnl'
 
 type Filter = 'all' | EventGroup
 const PAGE = 25
 
 /** Pair-level decisions, with BreakMonitor forced exits highlighted. */
-export function EventsCard({ events }: { events: BotEvent[] }) {
+export function EventsCard({ events, trades }: { events: BotEvent[]; trades: BotTrade[] }) {
   const { t, f } = useI18n()
+  const pnlOf = pnlByEvent(trades)
   const [filter, setFilter] = useState<Filter>('all')
   const [shown, setShown] = useState(PAGE)
 
@@ -55,6 +57,7 @@ export function EventsCard({ events }: { events: BotEvent[] }) {
               const meta = eventMeta(e.event)
               const risky = meta.group === 'risk'
               const kind = t.bot.events.kinds[e.event]
+              const pnl = pnlOf(e)
               return (
                 <li
                   key={`${e.date}-${e.pair}-${e.event}-${i}`}
@@ -71,6 +74,7 @@ export function EventsCard({ events }: { events: BotEvent[] }) {
                       {e.detail}
                     </span>
                   )}
+                  {pnl !== undefined && <Pnl value={pnl} />}
                 </li>
               )
             })}

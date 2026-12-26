@@ -10,6 +10,7 @@ from quantlab.bot import store as bot_store
 from quantlab.bot.broker import Order
 from quantlab.bot.runner import run_bot
 from quantlab.db import init_db, session_scope
+from quantlab.db.models import BotState
 from quantlab.db.session import get_engine
 from quantlab.risk import BreakMonitor
 from quantlab.risk.synthetic import generate_pair
@@ -139,6 +140,46 @@ def test_resumed_bot_equals_uninterrupted_bot(engine, universe_prices):
         run_bot(s, "unknown", prices)
 
 
+def test_trade_pnl_adds_up_to_the_equity_change(universe_prices):
+    """Without costs, closed trades plus open ones explain every dollar."""
+    config = BotConfig(groups=GROUPS, break_monitor=False, cost_rate=0.0, min_order_value=0.0, **KW)
+    bot, reports = replay(universe_prices, config, first=KW["formation_days"])
+    closed = [t for r in reports for t in r.closed_trades]
+    assert closed
+    marks = universe_prices.iloc[-1]
+    held = [(b, k) for k, b in bot.books.items() if b.pos and b.entry_price_a is not None]
+    unfilled = [(t, t["pair"]) for t in bot.closing]
+    value = sum(t["pnl"] for t in closed)
+    for trade, key in held + unfilled:
+        t = trade if isinstance(trade, dict) else vars(trade)
+        a, b = key.split("/")
+        value += (t["shares_a"] * (marks[a] - t["entry_price_a"])
+                  + t["shares_b"] * (marks[b] - t["entry_price_b"]))
+    assert value == pytest.approx(reports[-1].equity - config.capital, abs=1e-6)
+
+
+def test_open_trade_from_an_older_state_gets_its_price_from_the_fills(engine, universe_prices):
+    config = BotConfig(groups=GROUPS, break_monitor=False, **KW)
+    prices = universe_prices.iloc[:900]
+    with session_scope(engine) as s:
+        run_bot(s, "full", prices, config, start=prices.index[500])
+        run_bot(s, "old", prices, config, start=prices.index[500], until=prices.index[560])
+        for day in range(560, 900):  # stop on a day with a filled, open trade
+            run_bot(s, "old", prices, until=prices.index[day])
+            row = s.get(BotState, "old")
+            if any(b["pos"] and b["entry_price_a"] is not None for b in row.state["books"].values()):
+                break
+        new = ("entry_fill_date", "entry_price_a", "entry_price_b")
+        books = {k: {f: v for f, v in b.items() if f not in new} for k, b in row.state["books"].items()}
+        row.state = {**{k: v for k, v in row.state.items() if k != "closing"}, "books": books}
+        s.flush()
+    with session_scope(engine) as s:
+        run_bot(s, "old", prices)
+        full, old = bot_store.trades(s, "full"), bot_store.trades(s, "old")
+        assert full and [(t.pair, t.exit_date) for t in full] == [(t.pair, t.exit_date) for t in old]
+        assert [t.pnl for t in full] == pytest.approx([t.pnl for t in old])
+
+
 def test_bot_api(tmp_path, monkeypatch, universe_prices):
     monkeypatch.setenv("DATABASE_URL", f"sqlite:///{tmp_path / 'api.db'}")
     get_engine.cache_clear()
@@ -157,6 +198,7 @@ def test_bot_api(tmp_path, monkeypatch, universe_prices):
         assert all(o["order_date"] == status["last_date"] for o in status["pending_orders"])
         assert len(client.get("/bots/demo/equity").json()) == 200
         assert client.get("/bots/demo/fills").json()
+        assert all(t["exit_date"] > t["close_date"] for t in client.get("/bots/demo/trades").json())
         assert any(e["event"] == "reselect" for e in client.get("/bots/demo/events").json())
         assert client.get("/bots/nope").status_code == 404
     get_engine.cache_clear()

@@ -90,6 +90,15 @@ export interface BotFill {
   cost: number
 }
 
+export interface BotTrade {
+  pair: string
+  /** the day the exit was decided: the date of its event */
+  close_date: string
+  entry_date: string
+  exit_date: string
+  pnl: number
+}
+
 export interface BotEvent {
   date: string
   pair: string
@@ -870,6 +879,7 @@ export const api = {
   bot: (name: string) => request<BotStatus>(botPath(name)),
   botEquity: (name: string) => request<BotEquityPoint[]>(botPath(name, '/equity')),
   botFills: (name: string, limit = 500) => request<BotFill[]>(botPath(name, `/fills?limit=${limit}`)),
+  botTrades: (name: string, limit = 500) => request<BotTrade[]>(botPath(name, `/trades?limit=${limit}`)),
   botEvents: (name: string, limit = 500) => request<BotEvent[]>(botPath(name, `/events?limit=${limit}`)),
 }
 

@@ -11,14 +11,31 @@ from sqlalchemy.orm import Session
 
 from quantlab.bot.config import BotConfig
 from quantlab.bot.core import StatArbBot, StepReport
-from quantlab.db.models import BotEquity, BotEvent, BotState, PaperFill
+from quantlab.db.models import BotEquity, BotEvent, BotState, BotTrade, PaperFill
 
 
 def load_bot(session: Session, name: str) -> StatArbBot | None:
     row = session.get(BotState, name)
     if row is None:
         return None
-    return StatArbBot(BotConfig.from_dict(row.config), row.state)
+    bot = StatArbBot(BotConfig.from_dict(row.config), row.state)
+    _restore_entry_prices(session, name, bot)
+    return bot
+
+
+def _restore_entry_prices(session: Session, name: str, bot: StatArbBot) -> None:
+    """Trades opened before prices were kept: read them from the recorded fills."""
+    for key, book in bot.books.items():
+        if not book.pos or book.entry_price_a is not None or book.entry_date is None:
+            continue
+        a, b = key.split("/")
+        rows = session.scalars(select(PaperFill).where(
+            PaperFill.bot == name, PaperFill.ticker.in_((a, b)),
+            PaperFill.order_date == pd.Timestamp(book.entry_date).date()))
+        found = {f.ticker: f for f in rows}
+        if a in found and b in found:
+            book.entry_fill_date = str(found[a].fill_date)
+            book.entry_price_a, book.entry_price_b = found[a].price, found[b].price
 
 
 def record_step(session: Session, name: str, bot: StatArbBot, report: StepReport) -> None:
@@ -35,6 +52,11 @@ def record_step(session: Session, name: str, bot: StatArbBot, report: StepReport
         BotEvent(bot=name, date=day, pair=e["pair"], event=e["event"], z=e.get("z"),
                  detail=str(e["detail"])[:255] if e.get("detail") else None)
         for e in report.events
+    )
+    session.add_all(
+        BotTrade(bot=name, **{k: pd.Timestamp(v).date() if k.endswith("_date") else v
+                              for k, v in t.items()})
+        for t in report.closed_trades
     )
     row = session.get(BotState, name)
     if row is None:
@@ -66,6 +88,12 @@ def fills(session: Session, name: str, limit: int = 200) -> list[PaperFill]:
 def events(session: Session, name: str, limit: int = 200) -> list[BotEvent]:
     return list(session.scalars(
         select(BotEvent).where(BotEvent.bot == name).order_by(BotEvent.id.desc()).limit(limit)
+    ))
+
+
+def trades(session: Session, name: str, limit: int = 200) -> list[BotTrade]:
+    return list(session.scalars(
+        select(BotTrade).where(BotTrade.bot == name).order_by(BotTrade.id.desc()).limit(limit)
     ))
 
 

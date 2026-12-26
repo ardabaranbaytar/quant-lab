@@ -32,6 +32,7 @@ from api.schemas import (
     BotFill,
     BotStatus,
     BotSummary,
+    BotTradeOut,
     DeleteBacktestsRequest,
     DeleteResult,
     PairScanRequest,
@@ -456,6 +457,12 @@ def bot_equity(name: str, session: SessionDep):
 def bot_fills(name: str, session: SessionDep, limit: Annotated[int, Query(ge=1, le=1000)] = 200):
     _bot_or_404(session, name)
     return bot_store.fills(session, name, limit)
+
+
+@app.get("/bots/{name}/trades", response_model=list[BotTradeOut])
+def bot_trades(name: str, session: SessionDep, limit: Annotated[int, Query(ge=1, le=1000)] = 200):
+    _bot_or_404(session, name)
+    return bot_store.trades(session, name, limit)
 
 
 @app.get("/bots/{name}/events", response_model=list[BotEventOut])

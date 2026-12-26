@@ -8,6 +8,9 @@ Each step
    consulting the :class:`BreakMonitor` only when it can change a decision,
 4. sizes new trades in shares (``1/top_k`` of current equity, legs 1 : beta),
    holds those shares until the trade closes, and submits the net orders.
+
+It also books each pair trade's profit or loss at its own fill prices. That is
+a record only: no decision reads it.
 """
 
 from __future__ import annotations
@@ -38,7 +41,10 @@ class PairBook:
     armed: bool = True
     shares_a: float = 0.0
     shares_b: float = 0.0
-    entry_date: str | None = None
+    entry_date: str | None = None          # day the entry was decided
+    entry_fill_date: str | None = None     # day it filled, one session later
+    entry_price_a: float | None = None
+    entry_price_b: float | None = None
 
 
 @dataclass
@@ -52,6 +58,7 @@ class StepReport:
     orders: list[Order] = field(default_factory=list)
     events: list[dict[str, Any]] = field(default_factory=list)
     target_weights: dict[str, float] = field(default_factory=dict)  # model book, NAV weights
+    closed_trades: list[dict[str, Any]] = field(default_factory=list)  # exits filled today
 
 
 def _key(p: SelectedPair) -> str:
@@ -72,12 +79,14 @@ class StatArbBot:
             self.days_in_period = config.reselect_every  # first selection is due
             self.pairs: list[SelectedPair] = []
             self.books: dict[str, PairBook] = {}
+            self.closing: list[dict[str, Any]] = []  # exits decided, not yet filled
         else:
             self.broker = PaperBroker.from_dict(state["broker"])
             self.last_date = pd.Timestamp(state["last_date"]) if state["last_date"] else None
             self.days_in_period = int(state["days_in_period"])
             self.pairs = [SelectedPair(**p) for p in state["pairs"]]
             self.books = {k: PairBook(**b) for k, b in state["books"].items()}
+            self.closing = [dict(t) for t in state.get("closing", [])]
 
     # ------------------------------------------------------------ state
 
@@ -88,7 +97,41 @@ class StatArbBot:
             "pairs": [asdict(p) for p in self.pairs],
             "books": {k: asdict(b) for k, b in self.books.items()},
             "broker": self.broker.to_dict(),
+            "closing": [dict(t) for t in self.closing],
         }
+
+    # ---------------------------------------------------------- record
+
+    def _settle(self, iso: str, marks: dict[str, float]) -> list[dict[str, Any]]:
+        """Price the entries and exits whose orders filled today."""
+        previous = None if self.last_date is None else str(self.last_date.date())
+        for key, book in self.books.items():
+            # Only yesterday's entries: an older one without a price has no known fill.
+            if book.pos and book.entry_price_a is None and book.entry_date == previous:
+                a, b = key.split("/")
+                book.entry_fill_date = iso
+                book.entry_price_a, book.entry_price_b = marks[a], marks[b]
+        closed = []
+        for t in self.closing:
+            a, b = t["pair"].split("/")
+            xa, xb = marks[a], marks[b]
+            sa, sb, ea, eb = t["shares_a"], t["shares_b"], t["entry_price_a"], t["entry_price_b"]
+            cost = self.broker.cost_rate * (abs(sa * ea) + abs(sb * eb) + abs(sa * xa) + abs(sb * xb))
+            closed.append({**t, "exit_date": iso, "exit_price_a": xa, "exit_price_b": xb,
+                           "cost": cost, "pnl": sa * (xa - ea) + sb * (xb - eb) - cost})
+        self.closing = []
+        return closed
+
+    def _close(self, key: str, book: PairBook, reason: str, iso: str) -> None:
+        """Queue an open trade for pricing at tomorrow's fill."""
+        if book.entry_price_a is None:
+            return
+        self.closing.append({
+            "pair": key, "pos": book.pos, "reason": reason,
+            "entry_date": book.entry_fill_date, "close_date": iso,
+            "shares_a": book.shares_a, "shares_b": book.shares_b,
+            "entry_price_a": book.entry_price_a, "entry_price_b": book.entry_price_b,
+        })
 
     # ------------------------------------------------------------- step
 
@@ -128,6 +171,7 @@ class StatArbBot:
 
         fills = self.broker.fill_pending(iso, marks)
         equity = self.broker.equity(marks)
+        closed = self._settle(iso, marks)
         events: list[dict[str, Any]] = []
 
         # A selection that finds no pairs is not retried until the next period
@@ -136,6 +180,7 @@ class StatArbBot:
             for key, book in self.books.items():
                 if book.pos:
                     events.append({"pair": key, "event": "period_close", "z": None})
+                    self._close(key, book, "period_close", iso)
             self.pairs = pairs_from_frame(self._reselect(history, eligible))
             self.books = {_key(p): PairBook() for p in self.pairs}
             self.days_in_period = 0
@@ -152,14 +197,18 @@ class StatArbBot:
             pos, armed, event = next_position(book.pos, book.armed, z, state,
                                               cfg.entry_z, cfg.exit_z, cfg.stop_z)
             book.armed = armed
+            if book.pos and not pos:
+                self._close(_key(p), book, event or "exit", iso)
             if event == "entry":
                 wa, wb = leg_weights(pos, p.beta, cfg.top_k)
                 book.shares_a = wa * equity / today[p.a]
                 book.shares_b = wb * equity / today[p.b]
                 book.entry_date = iso
+                book.entry_fill_date = book.entry_price_a = book.entry_price_b = None
             elif pos == 0:
                 book.shares_a = book.shares_b = 0.0
                 book.entry_date = None
+                book.entry_fill_date = book.entry_price_a = book.entry_price_b = None
             book.pos = pos
             if event:
                 events.append({"pair": _key(p), "event": event, "z": None if np.isnan(z) else z})
@@ -189,4 +238,5 @@ class StatArbBot:
             orders=orders,
             events=events,
             target_weights=model_weights,
+            closed_trades=closed,
         )

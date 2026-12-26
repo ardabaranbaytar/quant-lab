@@ -216,6 +216,25 @@ class BotFill(BaseModel):
     cost: float
 
 
+class BotTradeOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    pair: str
+    pos: int
+    reason: str
+    entry_date: date
+    close_date: date
+    exit_date: date
+    shares_a: float
+    shares_b: float
+    entry_price_a: float
+    entry_price_b: float
+    exit_price_a: float
+    exit_price_b: float
+    cost: float
+    pnl: float
+
+
 class BotEventOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 

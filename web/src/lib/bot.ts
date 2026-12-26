@@ -1,7 +1,7 @@
 // Presentation helpers for the paper-trading bot page (pure, no React).
 
 import type { Messages } from '../i18n/en'
-import type { BotEquityPoint, BotEvent } from './api'
+import type { BotEquityPoint, BotEvent, BotTrade } from './api'
 
 export type Tone = 'critical' | 'warning' | 'good' | 'neutral' | 'info'
 
@@ -22,6 +22,12 @@ export const EVENT_META: Record<string, { tone: Tone; group: EventGroup }> = {
 
 export const eventMeta = (event: string) =>
   EVENT_META[event] ?? { tone: 'neutral' as Tone, group: 'trade' as EventGroup }
+
+/** Profit or loss of the trade an event closed; undefined until its exit has filled. */
+export function pnlByEvent(trades: BotTrade[]) {
+  const byKey = new Map(trades.map((t) => [`${t.close_date}|${t.pair}`, t.pnl]))
+  return (e: BotEvent) => (e.event === 'entry' ? undefined : byKey.get(`${e.date}|${e.pair}`))
+}
 
 export const isRiskEvent = (e: BotEvent) => eventMeta(e.event).group === 'risk'
 
