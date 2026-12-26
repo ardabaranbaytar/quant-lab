@@ -23,10 +23,7 @@ export const en = {
   footer: 'Research and education only — not investment advice. Data: Yahoo Finance.',
 
   opening: {
-    cover: 'What the backtest doesn’t say.',
     skip: 'Skip',
-    line: 'A story about honesty',
-    welcome: 'Welcome',
     book: 'The paper trading book',
     see: 'See the money',
     scroll: 'Scroll down',

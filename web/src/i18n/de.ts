@@ -7,10 +7,7 @@ export const de: Messages = {
   footer: 'Nur für Forschung und Bildung – keine Anlageberatung. Daten: Yahoo Finance.',
 
   opening: {
-    cover: 'Was der Backtest verschweigt.',
     skip: 'Überspringen',
-    line: 'Eine Geschichte über Ehrlichkeit',
-    welcome: 'Willkommen',
     book: 'Das Handelsbuch mit Spielgeld',
     see: 'Geld ansehen',
     scroll: 'Nach unten scrollen',

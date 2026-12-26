@@ -19,7 +19,6 @@ function Titles() {
   if (!on) return null
   return (
     <div className="titles fixed inset-0 z-50 flex flex-col items-center justify-center gap-4 bg-[#060b16] text-[#f4f7ff]" onAnimationEnd={(e) => e.target === e.currentTarget && setOn(false)}>
-      <p className="titles-line text-xs font-semibold tracking-[0.4em] uppercase">{t.opening.line}</p>
       <p className="titles-name font-serif text-7xl italic sm:text-9xl">quant-lab</p>
       <button type="button" onClick={() => setOn(false)} className="absolute right-5 bottom-5 text-xs tracking-[0.3em] uppercase opacity-70 hover:opacity-100">
         {t.opening.skip}
@@ -39,7 +38,6 @@ export function Cover({ onSkip }: { onSkip: () => void }) {
       <div aria-hidden className="slow-zoom absolute inset-0 bg-[url(/city.jpg)] bg-cover bg-center" />
       <div aria-hidden className="absolute inset-0 bg-[#060b16]/55" />
       <div className="rise relative flex flex-col items-center gap-5">
-        <p className={caps}>{t.opening.welcome}</p>
         <h1 className="font-serif text-7xl leading-none font-medium italic sm:text-9xl lg:text-[11rem]">quant-lab</h1>
         <p className={caps}>{t.opening.book}</p>
         <div className="mt-4 flex flex-wrap justify-center gap-3">
@@ -50,7 +48,6 @@ export function Cover({ onSkip }: { onSkip: () => void }) {
             {t.simple.details}
           </Link>
         </div>
-        <p className="font-serif text-2xl italic sm:text-3xl">{t.opening.cover}</p>
       </div>
       <button type="button" onClick={onSkip} className="scroll-hint absolute bottom-5 cursor-pointer text-[11px] font-semibold tracking-[0.35em] text-[#f4f7ff]/80 uppercase">
         {t.opening.scroll} ↓

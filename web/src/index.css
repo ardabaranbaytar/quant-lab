@@ -156,15 +156,12 @@ select:focus {
   }
 }
 
-/* Opening titles: the line, then the name, then the black lifts off the photograph. */
+/* Opening titles: the name, then the black lifts off the photograph. */
 .titles {
   animation: titles-lift 2.9s ease forwards;
 }
-.titles-line {
-  animation: titles-in 0.8s ease 0.1s both;
-}
 .titles-name {
-  animation: titles-in 1s ease 0.8s both;
+  animation: titles-in 1s ease 0.2s both;
 }
 @keyframes titles-in {
   from {
