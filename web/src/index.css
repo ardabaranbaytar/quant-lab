@@ -126,18 +126,63 @@ select:focus {
 .rise {
   animation: rise 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) both;
 }
-.strike {
-  transform: rotate(-4deg);
-  animation: strike 0.5s cubic-bezier(0.5, 0, 0.2, 1) 0.9s both;
+/* The home page: the header goes dark with the photograph under it. */
+.cover-header {
+  --page: #060b16;
+  --surface: #101a30;
+  --surface-2: #1b2740;
+  --ink: #f4f7ff;
+  --ink-2: #c2cde0;
+  --muted: #9aa8c4;
+  --border: rgba(255, 255, 255, 0.14);
+  color: var(--ink);
 }
-@keyframes strike {
-  from {
-    clip-path: inset(0 100% 0 0);
-  }
+
+/* The photograph drifts closer, like a camera. */
+.slow-zoom {
+  animation: slow-zoom 24s ease-out both;
+}
+.scroll-hint {
+  animation: breathe 2.4s ease-in-out infinite;
+}
+@keyframes slow-zoom {
   to {
-    clip-path: inset(0 0 0 0);
+    transform: scale(1.12);
   }
 }
+@keyframes breathe {
+  50% {
+    transform: translateY(6px);
+  }
+}
+
+/* Opening titles: the line, then the name, then the black lifts off the photograph. */
+.titles {
+  animation: titles-lift 2.9s ease forwards;
+}
+.titles-line {
+  animation: titles-in 0.8s ease 0.1s both;
+}
+.titles-name {
+  animation: titles-in 1s ease 0.8s both;
+}
+@keyframes titles-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+@keyframes titles-lift {
+  0%,
+  80% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
 @keyframes draw-line {
   from {
     stroke-dashoffset: 1;
@@ -161,7 +206,8 @@ select:focus {
 @media (prefers-reduced-motion: reduce) {
   .draw-line,
   .grow-bar,
-  .strike,
+  .slow-zoom,
+  .scroll-hint,
   .rise {
     animation: none;
   }

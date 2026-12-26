@@ -8,7 +8,12 @@ export const de: Messages = {
 
   opening: {
     cover: 'Was der Backtest verschweigt.',
-    skip: 'Zum Bot',
+    skip: 'Überspringen',
+    line: 'Eine Geschichte über Ehrlichkeit',
+    welcome: 'Willkommen',
+    book: 'Das Handelsbuch mit Spielgeld',
+    see: 'Geld ansehen',
+    scroll: 'Nach unten scrollen',
   },
 
   simple: {

@@ -56,7 +56,7 @@ export function Layout() {
 
   return (
     <div className="min-h-screen">
-      <header className="sticky top-0 z-10 border-b border-line bg-page/85 backdrop-blur">
+      <header className={`${pathname === '/' ? 'cover-header' : ''} sticky top-0 z-10 border-b border-line bg-page/85 backdrop-blur`}>
         <div className="mx-auto flex max-w-[112rem] flex-wrap items-center gap-x-5 gap-y-2 px-4 py-3 sm:px-6 lg:px-8">
           <LanguageSwitcher />
           <span aria-hidden className="hidden h-5 w-px bg-line sm:block" />

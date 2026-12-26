@@ -10,7 +10,12 @@ export const tr: Messages = {
 
   opening: {
     cover: 'Backtest’in söylemediği.',
-    skip: 'Bota geç',
+    skip: 'Geç',
+    line: 'Bir dürüstlük hikâyesi',
+    welcome: 'Hoş geldiniz',
+    book: 'Sanal işlem defteri',
+    see: 'Kazancı gör',
+    scroll: 'Aşağı kaydır',
   },
 
   simple: {

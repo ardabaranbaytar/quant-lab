@@ -24,7 +24,12 @@ export const en = {
 
   opening: {
     cover: 'What the backtest doesn’t say.',
-    skip: 'Skip to the bot',
+    skip: 'Skip',
+    line: 'A story about honesty',
+    welcome: 'Welcome',
+    book: 'The paper trading book',
+    see: 'See the money',
+    scroll: 'Scroll down',
   },
 
   simple: {
