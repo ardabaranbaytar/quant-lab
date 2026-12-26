@@ -25,15 +25,22 @@ export const en = {
   opening: {
     cover: 'What the backtest doesn’t say.',
     skip: 'Skip to the bot',
-    chart: 'Total return of the same strategy, before and after hindsight is removed',
-    index: 'S&P 500, buy and hold',
-    note: 'Curve shapes are illustrative; end values are from the study, 2010–2024.',
-    scenes: [
-      { kicker: 'The same strategy', title: 'If it looks this good, something is wrong.', text: 'A momentum backtest picking from today\'s S&P 500 members.' },
-      { kicker: 'Without hindsight', title: 'Use the list as it was back then.', text: 'Today\'s members are the winners. Nobody knew that in 2010.' },
-      { kicker: 'The honest result', title: 'It did not even beat the index.', text: 'So I measure things this way, and publish what comes out.' },
-      { kicker: 'Now, in the open', title: 'A paper bot, one day at a time.', text: 'No hindsight possible: every day is written down as it happens.' },
-    ],
+  },
+
+  simple: {
+    summary: 'Summary',
+    value: 'Money today',
+    virtual: (capital: string, date: string) => `Paper money: started with ${capital} on ${date}.`,
+    asOf: (date: string) => `Last trading day: ${date}`,
+    chart: 'How the money moved',
+    trades: 'Trades',
+    opened: 'Opened',
+    closed: 'Closed',
+    forced: 'Forced out',
+    buySell: (a: string, b: string) => `Bought ${a}, sold ${b}`,
+    pairClosed: (a: string, b: string) => `Closed ${a} and ${b}`,
+    none: 'No trades yet.',
+    details: 'Detailed analysis',
   },
 
   common: {

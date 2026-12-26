@@ -11,15 +11,22 @@ export const tr: Messages = {
   opening: {
     cover: 'Backtest’in söylemediği.',
     skip: 'Bota geç',
-    chart: 'Aynı stratejinin toplam getirisi, sonradan bilinen bilgi çıkarılmadan önce ve sonra',
-    index: 'S&P 500, al ve tut',
-    note: 'Çizgilerin şekli temsilîdir; uç değerler çalışmadan, 2010–2024.',
-    scenes: [
-      { kicker: 'Aynı strateji', title: 'Bu kadar iyiyse bir şey yanlıştır.', text: 'Hisseleri bugünün S&P 500 üyelerinden seçen bir momentum testi.' },
-      { kicker: 'Sonradan bilmeden', title: 'Listeyi o günkü haliyle kullan.', text: 'Bugünün üyeleri kazananlar. 2010\'da bunu kimse bilmiyordu.' },
-      { kicker: 'Dürüst sonuç', title: 'Endeksi bile geçemedi.', text: 'O yüzden böyle ölçüyorum ve ne çıkarsa yayımlıyorum.' },
-      { kicker: 'Şimdi, açıkta', title: 'Sanal bot, gün gün.', text: 'Burada geriye bakmak mümkün değil: her gün yaşandığı anda yazılıyor.' },
-    ],
+  },
+
+  simple: {
+    summary: 'Özet',
+    value: 'Bugünkü para',
+    virtual: (capital: string, date: string) => `Sanal para: ${capital} ile ${date} tarihinde başladı.`,
+    asOf: (date: string) => `Son işlem günü: ${date}`,
+    chart: 'Paranın seyri',
+    trades: 'İşlemler',
+    opened: 'Açıldı',
+    closed: 'Kapandı',
+    forced: 'Zorla kapatıldı',
+    buySell: (a: string, b: string) => `${a} alındı, ${b} satıldı`,
+    pairClosed: (a: string, b: string) => `${a} ve ${b} kapatıldı`,
+    none: 'Henüz işlem yok.',
+    details: 'Ayrıntılı analiz',
   },
 
   common: {

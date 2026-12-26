@@ -9,15 +9,22 @@ export const de: Messages = {
   opening: {
     cover: 'Was der Backtest verschweigt.',
     skip: 'Zum Bot',
-    chart: 'Gesamtrendite derselben Strategie, vor und nach Entfernen des Rückschauwissens',
-    index: 'S&P 500, kaufen und halten',
-    note: 'Kurvenformen sind illustrativ; die Endwerte stammen aus der Studie, 2010–2024.',
-    scenes: [
-      { kicker: 'Dieselbe Strategie', title: 'Wenn es so gut aussieht, stimmt etwas nicht.', text: 'Ein Momentum-Backtest mit den heutigen S&P-500-Mitgliedern.' },
-      { kicker: 'Ohne Rückschau', title: 'Nimm die Liste von damals.', text: 'Die heutigen Mitglieder sind die Gewinner. 2010 wusste das niemand.' },
-      { kicker: 'Das ehrliche Ergebnis', title: 'Nicht einmal den Index geschlagen.', text: 'So messe ich, und ich veröffentliche, was herauskommt.' },
-      { kicker: 'Jetzt, ganz offen', title: 'Ein Papier-Bot, Tag für Tag.', text: 'Rückschau ist hier unmöglich: jeder Tag wird sofort festgehalten.' },
-    ],
+  },
+
+  simple: {
+    summary: 'Überblick',
+    value: 'Geld heute',
+    virtual: (capital: string, date: string) => `Spielgeld: Start mit ${capital} am ${date}.`,
+    asOf: (date: string) => `Letzter Handelstag: ${date}`,
+    chart: 'Verlauf des Geldes',
+    trades: 'Handel',
+    opened: 'Eröffnet',
+    closed: 'Geschlossen',
+    forced: 'Zwangsschließung',
+    buySell: (a: string, b: string) => `${a} gekauft, ${b} verkauft`,
+    pairClosed: (a: string, b: string) => `${a} und ${b} geschlossen`,
+    none: 'Noch keine Trades.',
+    details: 'Detailanalyse',
   },
 
   common: {

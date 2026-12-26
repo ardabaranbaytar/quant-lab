@@ -1,15 +1,15 @@
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { Layout } from './components/Layout'
-import { Opening } from './components/Opening'
 import { LocaleProvider } from './i18n/LocaleProvider'
 import { BacktestPage } from './pages/BacktestPage'
 import { BotPage } from './pages/BotPage'
 import { HistoryPage } from './pages/HistoryPage'
+import { HomePage } from './pages/HomePage'
 import { PairsPage } from './pages/PairsPage'
 import { ResearchPage } from './pages/ResearchPage'
 import { RunPage } from './pages/RunPage'
 
-// The paper bot is the home page. Backtest links from before the move (`/?strategy=...&tickers=...`)
+// The home page shows only the paper bot's money and trades; everything else is the detailed analysis. Backtest links from before the move (`/?strategy=...&tickers=...`)
 // are sent on to /backtest with their parameters.
 function Home() {
   const { search } = useLocation()
@@ -17,15 +17,7 @@ function Home() {
   if (params.has('strategy') || params.has('tickers')) {
     return <Navigate to={`/backtest${search}`} replace />
   }
-  const toBot = () => document.getElementById('bot')?.scrollIntoView({ block: 'start' })
-  return (
-    <>
-      <Opening onSkip={toBot} />
-      <div id="bot" className="after-story min-h-screen pt-6">
-        <BotPage />
-      </div>
-    </>
-  )
+  return <HomePage />
 }
 
 export default function App() {
@@ -36,6 +28,7 @@ export default function App() {
           <Route element={<Layout />}>
             <Route index element={<Home />} />
             <Route path="research" element={<ResearchPage />} />
+            <Route path="bot" element={<BotPage />} />
             <Route path="backtest" element={<BacktestPage />} />
             <Route path="history" element={<HistoryPage />} />
             <Route path="runs/:id" element={<RunPage />} />

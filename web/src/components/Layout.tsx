@@ -38,7 +38,8 @@ export function Layout() {
   const { pathname } = useLocation()
   // The paper bot is the home page; a second bot lives under /bots/<name> and keeps this tab lit.
   const nav = [
-    { to: '/', label: t.nav.bot, active: pathname === '/' || pathname.startsWith('/bots') },
+    { to: '/', label: `← ${t.simple.summary}` },
+    { to: '/bot', label: t.nav.bot, active: pathname === '/bot' || pathname.startsWith('/bots') },
     { to: '/research', label: t.nav.research },
     { to: '/backtest', label: t.nav.backtest },
     { to: '/pairs', label: t.nav.pairs },
@@ -64,22 +65,25 @@ export function Layout() {
             quant-lab
           </NavLink>
           {/* Own row on phones so the three language buttons and the theme toggle never squeeze it. */}
-          <nav className="order-last flex w-full gap-1 overflow-x-auto text-sm sm:order-none sm:w-auto">
-            {nav.map((n) => (
-              <NavLink
-                key={n.to}
-                to={n.to}
-                end={n.to === '/'}
-                className={({ isActive }) =>
-                  `whitespace-nowrap rounded-md px-3 py-1.5 transition ${
-                    (n.active ?? isActive) ? 'bg-surface-2 text-ink' : 'text-muted hover:text-ink'
-                  }`
-                }
-              >
-                {n.label}
-              </NavLink>
-            ))}
-          </nav>
+          {/* The home page has no menu: the one button at its foot leads to the rest. */}
+          {pathname !== '/' && (
+            <nav className="order-last flex w-full gap-1 overflow-x-auto text-sm sm:order-none sm:w-auto">
+              {nav.map((n) => (
+                <NavLink
+                  key={n.to}
+                  to={n.to}
+                  end={n.to === '/'}
+                  className={({ isActive }) =>
+                    `whitespace-nowrap rounded-md px-3 py-1.5 transition ${
+                      (n.active ?? isActive) ? 'bg-surface-2 text-ink' : 'text-muted hover:text-ink'
+                    }`
+                  }
+                >
+                  {n.label}
+                </NavLink>
+              ))}
+            </nav>
+          )}
           <div className="ml-auto flex items-center gap-2">
             <a
               href="https://github.com/ardabaranbaytar/quant-lab"
