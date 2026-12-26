@@ -12,15 +12,19 @@ function ThemeToggle() {
   )
   useEffect(() => {
     document.documentElement.dataset.theme = theme
+  }, [theme])
+  // Only a click is a choice; merely visiting stores nothing.
+  const choose = (next: 'dark' | 'light') => {
+    setTheme(next)
     try {
-      localStorage.setItem('theme', theme)
+      localStorage.setItem('theme', next)
     } catch {
       /* storage unavailable */
     }
-  }, [theme])
+  }
   return (
     <button
-      onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+      onClick={() => choose(theme === 'dark' ? 'light' : 'dark')}
       className="whitespace-nowrap rounded-lg border border-line px-2.5 py-1.5 text-xs text-ink-2 hover:text-ink"
       aria-label={theme === 'dark' ? t.theme.toLight : t.theme.toDark}
     >
