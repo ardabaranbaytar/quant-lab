@@ -29,6 +29,7 @@ include = ["quantlab*", "api*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["."]  # CI runs plain `pytest`; studies/ is not an installed package
 
 [tool.ruff]
 line-length = 100
