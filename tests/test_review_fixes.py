@@ -116,3 +116,15 @@ def test_cache_entry_from_other_data_is_not_reused():
     assert _cache_get(cache, ("k",), "second") is None
     cache[("preloaded",)] = frame
     assert _cache_get(cache, ("preloaded",), "anything") is frame
+
+
+def test_old_seam_reloads_history_without_rescaling_the_book(session):
+    seed(session)
+    mixed = source(1.0)(["A"], str(DAYS[0].date()), str(DAYS[29].date()))
+    mixed.iloc[:27] *= 1.01
+    repo.save_prices(session, mixed)
+    adjustments: dict[str, float] = {}
+    repo.refresh_prices(session, ["A"], str(DAYS[25].date()), str(DAYS[29].date()),
+                        fetch=source(1.0), adjustments=adjustments)
+    assert adjustments == {}
+    assert stored(session, "A").iloc[0] == pytest.approx(100.0)

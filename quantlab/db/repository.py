@@ -239,8 +239,9 @@ def _store_consistent(
         both = pd.concat([stored[t], fresh[t]], axis=1, keys=["old", "new"]).dropna()
         moves = both["new"] / both["old"]
         # A split or dividend moves every older close; a corrected last bar moves only itself.
+        # Open positions are on the basis of the newest stored bar, so that one gives the ratio.
         if len(moves) and abs(moves.iloc[0] - 1) > REBASE_TOLERANCE:
-            rebased[t] = float(moves.iloc[0])
+            rebased[t] = float(moves.iloc[-1])
     written = save_prices(session, fresh.drop(columns=list(rebased)), table)
     if not rebased:
         return written
@@ -260,7 +261,7 @@ def _store_consistent(
             continue
         session.execute(delete(table).where(table.ticker == t))
         written += save_prices(session, column.to_frame(t), table)
-        if adjustments is not None:
+        if adjustments is not None and abs(ratio - 1) > REBASE_TOLERANCE:
             adjustments[t] = ratio
     return written
 

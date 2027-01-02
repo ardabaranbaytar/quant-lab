@@ -40,10 +40,14 @@ def classify(stored: pd.Series, fresh: pd.Series) -> tuple[str, list[tuple[pd.Ti
     return ("stale" if abs(float(smooth.median()) - 1) > TOLERANCE else "ok"), []
 
 
-def check(session: Session, download: Callable[[list[str], str, str], pd.DataFrame]) -> dict:
+Download = Callable[[list[str], str, str], pd.DataFrame]
+
+
+def compare(session: Session, download: Download) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """The stored closes and a fresh download of the same tickers and span (both dates x tickers)."""
     rows = session.execute(select(Price.date, Price.ticker, Price.close)).all()
     if not rows:
-        return {}
+        return pd.DataFrame(), pd.DataFrame()
     stored = pd.DataFrame(rows, columns=["date", "ticker", "close"]).pivot(
         index="date", columns="ticker", values="close").sort_index()
     stored.index = pd.DatetimeIndex(stored.index)
@@ -53,6 +57,10 @@ def check(session: Session, download: Callable[[list[str], str, str], pd.DataFra
         str((stored.index[-1] + pd.Timedelta(days=1)).date()),
     )
     fresh.index = pd.DatetimeIndex(fresh.index).tz_localize(None)
+    return stored, fresh
+
+
+def verdicts(stored: pd.DataFrame, fresh: pd.DataFrame) -> dict:
     empty = pd.Series(dtype=float, index=stored.index)
     return {
         str(t): classify(stored[t].dropna(), fresh[t] if t in fresh.columns else empty)
@@ -71,7 +79,7 @@ def held_tickers(session: Session) -> set[str]:
 
 def main() -> None:
     with session_scope() as session:
-        results = check(session, _download_close)
+        results = verdicts(*compare(session, _download_close))
         held = held_tickers(session)
     if not results:
         print("the prices table is empty")
