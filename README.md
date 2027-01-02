@@ -83,7 +83,7 @@ cd web && npm install && npm run dev            # http://localhost:5173
 
 Deploying to a VPS (Caddy + systemd + MySQL): [docs/deploy.md](docs/deploy.md).
 
-The 275 tests use synthetic data only (no network) and include explicit look-ahead checks: perturbing future
+The 287 tests use synthetic data only (no network) and include explicit look-ahead checks: perturbing future
 prices must never change past weights.
 
 *Educational and research use only. Not investment advice.*

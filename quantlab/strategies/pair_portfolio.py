@@ -395,6 +395,97 @@ def select_pairs(
     return pd.DataFrame([asdict(p) for p in chosen], columns=PAIR_COLUMNS)
 
 
+def _fingerprint(window: pd.DataFrame, groups: dict[str, str], companies: dict[str, str] | None) -> str:
+    """Identifies the data and grouping a cached selection was computed from."""
+    data = int(pd.util.hash_pandas_object(window).sum())
+    return str((tuple(window.columns), data, sorted(groups.items()), sorted((companies or {}).items())))
+
+
+def _cache_get(cache: dict, key: tuple, context: str) -> pd.DataFrame | None:
+    """The cached frame, unless it is known to come from other data or another grouping.
+
+    Entries put into the cache by the caller carry no fingerprint and are trusted.
+    """
+    if key not in cache or cache.get(("context", *key), context) != context:
+        return None
+    return cache[key]
+
+
+def _cache_put(cache: dict, key: tuple, context: str, value: pd.DataFrame) -> None:
+    cache[key] = value
+    cache[("context", *key)] = context
+
+
+def _period_selection(
+    window: pd.DataFrame,
+    groups: dict[str, str],
+    start: int,
+    *,
+    selection_cache: dict | None,
+    formation_days: int,
+    top_k: int,
+    max_pvalue: float,
+    half_life_range: tuple[float, float],
+    max_pairs_per_stock: int,
+    companies: dict[str, str] | None,
+    correction: str,
+    rank_by: str,
+    direction: str,
+    test_input: str,
+    pair_filter: PairFilter | None,
+) -> tuple[pd.DataFrame, dict[str, int]]:
+    """The cointegration selection of one period and the counts of its tests (cached when a cache is given)."""
+    context = "" if selection_cache is None else _fingerprint(window, groups, companies)
+    variant = (direction, test_input)
+    # Other test settings get their own key, so they never mix with (or get saved as) the default tests.
+    test_key = (("pvalues", start, formation_days) if variant == ("alpha", "log")
+                else ("pvalues_alt", start, formation_days, *variant))
+    tested = None if selection_cache is None else _cache_get(selection_cache, test_key, context)
+    if tested is None:
+        tested = cointegration_pvalues(window, groups, companies=companies, direction=direction,
+                                       test_input=test_input)
+        if selection_cache is not None:
+            _cache_put(selection_cache, test_key, context, tested)
+    key = (start, formation_days, top_k, max_pvalue, half_life_range, max_pairs_per_stock, correction, rank_by,
+           *variant)
+    cache = selection_cache if pair_filter is None else None
+    pairs = None if cache is None else _cache_get(cache, key, context)
+    if pairs is None:
+        pairs = select_pairs(window, groups, max_pvalue, half_life_range, top_k, max_pairs_per_stock,
+                             companies=companies, correction=correction, pvalues=tested, rank_by=rank_by,
+                             pair_filter=pair_filter)
+        if cache is not None:
+            _cache_put(cache, key, context, pairs)
+    pv = tested["pvalue"].to_numpy()
+    counts = {
+        "n_tested": len(tested),
+        "n_raw": int((pv < max_pvalue).sum()),
+        "n_significant": int(significant(pv, max_pvalue, correction).sum()),
+        "n_selected": len(pairs),
+    }
+    return pairs, counts
+
+
+def _simulate_pair(
+    p: SelectedPair,
+    z: np.ndarray,
+    state: np.ndarray,
+    dates: pd.Index,
+    entry_z: float,
+    exit_z: float,
+    stop_z: float | None,
+    entry_filter: EntryFilter | None,
+) -> list[tuple[int, str | None]]:
+    """Run one pair through the state machine for a period -> ``(position, event)`` per day."""
+    days: list[tuple[int, str | None]] = []
+    pos, armed = 0, True
+    for k, date in enumerate(dates):
+        allow = None if entry_filter is None else partial(entry_filter, p.a, p.b, date)
+        pos, armed, event = next_position(pos, armed, z[k], int(state[k]), entry_z, exit_z, stop_z, allow)
+        days.append((pos, event))
+    return days
+
+
 def run_pair_portfolio(
     prices: pd.DataFrame,
     groups: dict[str, str],
@@ -409,7 +500,7 @@ def run_pair_portfolio(
     exit_z: float = 0.0,
     stop_z: float | None = None,
     break_monitor: BreakMonitor | None = None,
-    selection_cache: dict[tuple, pd.DataFrame] | None = None,
+    selection_cache: dict | None = None,
     companies: dict[str, str] | None = None,
     entry_filter: EntryFilter | None = None,
     correction: str = "none",
@@ -461,7 +552,6 @@ def run_pair_portfolio(
     ledger_rows: list[dict[str, Any]] = []
     trip_rows: list[dict[str, Any]] = []
     daily = prices.pct_change().to_numpy() if ledger else None
-    variant = (direction, test_input)
     for start in range(formation_days, len(idx), trading_days):
         end = min(start + trading_days, len(idx))
         window = log_px.iloc[start - formation_days + 1 : start + 1]
@@ -470,37 +560,14 @@ def run_pair_portfolio(
             eligible = [t for t in eligible if universe.iat[start, col[t]]]
         if selector is not None:
             pairs = selector(window[eligible])
-            test_rows.append({"period_start": idx[start], "n_tested": len(pairs), "n_raw": len(pairs),
-                              "n_significant": len(pairs), "n_selected": len(pairs)})
+            counts = dict.fromkeys(("n_tested", "n_raw", "n_significant", "n_selected"), len(pairs))
         else:
-            # Other test settings get their own key, so they never mix with (or get saved as) the default tests.
-            test_key = (("pvalues", start, formation_days) if variant == ("alpha", "log")
-                        else ("pvalues_alt", start, formation_days, *variant))
-            if selection_cache is not None and test_key in selection_cache:
-                tested = selection_cache[test_key]
-            else:
-                tested = cointegration_pvalues(window[eligible], groups, companies=companies,
-                                               direction=direction, test_input=test_input)
-                if selection_cache is not None:
-                    selection_cache[test_key] = tested
-            key = (start, formation_days, top_k, max_pvalue, half_life_range, max_pairs_per_stock, correction, rank_by,
-                   *variant)
-            use_cache = selection_cache is not None and pair_filter is None
-            if use_cache and selection_cache is not None and key in selection_cache:
-                pairs = selection_cache[key]
-            else:
-                pairs = select_pairs(window[eligible], groups, max_pvalue, half_life_range, top_k,
-                                     max_pairs_per_stock, companies=companies, correction=correction,
-                                     pvalues=tested, rank_by=rank_by, pair_filter=pair_filter)
-                if use_cache and selection_cache is not None:
-                    selection_cache[key] = pairs
-            pv = tested["pvalue"].to_numpy()
-            test_rows.append({
-                "period_start": idx[start], "n_tested": len(tested),
-                "n_raw": int((pv < max_pvalue).sum()),
-                "n_significant": int(significant(pv, max_pvalue, correction).sum()),
-                "n_selected": len(pairs),
-            })
+            pairs, counts = _period_selection(
+                window[eligible], groups, start, selection_cache=selection_cache, formation_days=formation_days,
+                top_k=top_k, max_pvalue=max_pvalue, half_life_range=half_life_range,
+                max_pairs_per_stock=max_pairs_per_stock, companies=companies, correction=correction,
+                rank_by=rank_by, direction=direction, test_input=test_input, pair_filter=pair_filter)
+        test_rows.append({"period_start": idx[start], **counts})
 
         book = np.zeros((end - start, len(cols)))
         for p in pairs_from_frame(pairs):
@@ -508,12 +575,9 @@ def run_pair_portfolio(
             spread = log_px[p.a].iloc[start:end].to_numpy() - p.beta * log_px[p.b].iloc[start:end].to_numpy() - p.alpha
             z = (spread - p.mean) / p.std
             state = risk_state(p.a, p.b)[start:end]
-            pos, armed = 0, True
+            days = _simulate_pair(p, z, state, idx[start:end], entry_z, exit_z, stop_z, entry_filter)
             tally = PairTally(mode=leg_mode) if daily is not None else None
-            for k in range(end - start):
-                allow = None if entry_filter is None else partial(entry_filter, p.a, p.b, idx[start + k])
-                pos, armed, event = next_position(pos, armed, z[k], int(state[k]),
-                                                  entry_z, exit_z, stop_z, allow)
+            for k, (pos, event) in enumerate(days):
                 if event == "risk_exit":
                     exits.append({"date": idx[start + k], "pair": f"{p.a}/{p.b}", "z": z[k]})
                 if pos:
@@ -528,7 +592,7 @@ def run_pair_portfolio(
             if tally is not None:
                 tally.finish(end - start - 1)
                 crossings = formation_crossings(p, window[p.a].to_numpy(), window[p.b].to_numpy())
-                ledger_rows.append(tally.row(p, idx[start], crossings, bool(pos)))
+                ledger_rows.append(tally.row(p, idx[start], crossings, bool(days[-1][0])))
                 for trip in tally.trips:
                     trip_rows.append({
                         "period_start": idx[start], "a": p.a, "b": p.b, "group": p.group, "beta": p.beta,

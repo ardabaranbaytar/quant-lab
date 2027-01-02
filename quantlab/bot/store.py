@@ -38,6 +38,25 @@ def _restore_entry_prices(session: Session, name: str, bot: StatArbBot) -> None:
             book.entry_price_a, book.entry_price_b = found[a].price, found[b].price
 
 
+def update_config(session: Session, name: str, config: BotConfig) -> None:
+    row = session.get(BotState, name)
+    assert row is not None
+    row.config = config.to_dict()
+    session.flush()
+
+
+def apply_adjustments(session: Session, name: str, ratios: dict[str, float]) -> None:
+    """Move the stored book of ``name`` to the new price basis after a split or dividend."""
+    bot = load_bot(session, name)
+    if bot is None or not ratios:
+        return
+    bot.rescale(ratios)
+    row = session.get(BotState, name)
+    assert row is not None
+    row.state = bot.state_dict()
+    session.flush()
+
+
 def record_step(session: Session, name: str, bot: StatArbBot, report: StepReport) -> None:
     """Write one step's results and the bot's new state (same transaction)."""
     day = report.date.date()

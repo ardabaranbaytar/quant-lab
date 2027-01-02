@@ -87,7 +87,7 @@ def delisting_days(prices: pd.DataFrame, grace: int = 5) -> pd.Series:
         pos = index_position(idx, last)
         if pos < len(idx) - 1 - grace:
             out[ticker] = idx[pos + 1]
-    return pd.Series(out, dtype="datetime64[ns]")
+    return pd.Series(out, dtype=prices.index.dtype)
 
 
 def run_backtest(

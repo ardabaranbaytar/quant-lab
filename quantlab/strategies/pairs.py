@@ -10,7 +10,8 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
-from quantlab.risk.monitor import BROKEN, NORMAL, WARNING
+from quantlab.risk.monitor import NORMAL
+from quantlab.strategies.pair_portfolio import next_position
 
 
 def rolling_hedge_ratio(a: pd.Series, b: pd.Series, window: int, min_periods: int | None = None) -> pd.Series:
@@ -47,6 +48,9 @@ def pairs_trading(
     """
     asset_a = asset_a or prices.columns[0]
     asset_b = asset_b or prices.columns[1]
+    unknown = [a for a in (asset_a, asset_b) if a not in prices.columns]
+    if unknown:
+        raise ValueError(f"unknown asset(s) {unknown}; prices have {list(prices.columns)}")
     pa, pb = prices[asset_a], prices[asset_b]
 
     beta = rolling_hedge_ratio(pa, pb, hedge_window)
@@ -72,25 +76,11 @@ def pairs_trading(
         if np.isnan(zt) or np.isnan(beta_arr[t]):
             continue
         started = True
-        if abs(zt) < entry_z:
-            armed = True
-        state = risk_state[t]
-
-        if pos != 0 and state == BROKEN:
-            pos, trade_beta = 0, np.nan
+        pos, armed, event = next_position(pos, armed, zt, int(risk_state[t]), entry_z, exit_z, stop_z)
+        if event == "entry":
+            trade_beta = beta_arr[t]
         elif pos == 0:
-            can_enter = armed and state not in (BROKEN, WARNING)
-            if can_enter and zt > entry_z:
-                pos, trade_beta = -1, beta_arr[t]
-            elif can_enter and zt < -entry_z:
-                pos, trade_beta = 1, beta_arr[t]
-        else:
-            stopped = stop_z is not None and abs(zt) > stop_z
-            reverted = (pos == 1 and zt >= -exit_z) or (pos == -1 and zt <= exit_z)
-            if stopped:
-                armed = False
-            if stopped or reverted:
-                pos, trade_beta = 0, np.nan
+            trade_beta = np.nan
 
         if pos == 0:
             w_a[t], w_b[t] = 0.0, 0.0

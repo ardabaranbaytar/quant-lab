@@ -16,7 +16,7 @@ a record only: no decision reads it.
 from __future__ import annotations
 
 from collections.abc import Collection
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, replace
 from typing import Any, cast
 
 import numpy as np
@@ -100,6 +100,31 @@ class StatArbBot:
             "closing": [dict(t) for t in self.closing],
         }
 
+    def rescale(self, ratios: dict[str, float]) -> None:
+        """Apply a price re-basing (new close / old close per ticker) without changing any position's value.
+
+        Share counts are divided by the ratio, remembered prices multiplied by it, and each pair's
+        intercept moved so its z-score is what it was.
+        """
+        broker = self.broker
+        broker.positions = {t: q / ratios.get(t, 1.0) for t, q in broker.positions.items()}
+        broker.pending = [replace(o, qty=o.qty / ratios.get(o.ticker, 1.0)) for o in broker.pending]
+        self.pairs = [
+            replace(p, alpha=float(p.alpha + np.log(ratios.get(p.a, 1.0)) - p.beta * np.log(ratios.get(p.b, 1.0))))
+            for p in self.pairs
+        ]
+        for key, book in self.books.items():
+            a, b = key.split("/")
+            ra, rb = ratios.get(a, 1.0), ratios.get(b, 1.0)
+            book.shares_a, book.shares_b = book.shares_a / ra, book.shares_b / rb
+            if book.entry_price_a is not None and book.entry_price_b is not None:
+                book.entry_price_a, book.entry_price_b = book.entry_price_a * ra, book.entry_price_b * rb
+        for trade in self.closing:
+            a, b = trade["pair"].split("/")
+            for leg, ratio in (("a", ratios.get(a, 1.0)), ("b", ratios.get(b, 1.0))):
+                trade[f"shares_{leg}"] /= ratio
+                trade[f"entry_price_{leg}"] *= ratio
+
     # ---------------------------------------------------------- record
 
     def _settle(self, iso: str, marks: dict[str, float]) -> list[dict[str, Any]]:
@@ -151,6 +176,53 @@ class StatArbBot:
         states = self.monitor.evaluate_pair(history[p.a], history[p.b])["state"]
         return int(states.iloc[-1])
 
+    def _reselect_if_due(
+        self, history: pd.DataFrame, eligible: Collection[str] | None, iso: str, events: list[dict[str, Any]]
+    ) -> None:
+        """Close every open trade and pick new pairs when a period is over."""
+        cfg = self.config
+        # A selection that finds no pairs is not retried until the next period
+        # (same as the backtest), so an empty book is a decision, not a gap.
+        if self.days_in_period < cfg.reselect_every or len(history) < cfg.formation_days:
+            return
+        for key, book in self.books.items():
+            if book.pos:
+                events.append({"pair": key, "event": "period_close", "z": None})
+                self._close(key, book, "period_close", iso)
+        self.pairs = pairs_from_frame(self._reselect(history, eligible))
+        self.books = {_key(p): PairBook() for p in self.pairs}
+        self.days_in_period = 0
+        events.append({"pair": "*", "event": "reselect", "z": None,
+                       "detail": ", ".join(self.books) or "no pairs"})
+
+    def _step_pair(
+        self, p: SelectedPair, history: pd.DataFrame, equity: float, iso: str, events: list[dict[str, Any]]
+    ) -> None:
+        """Move one pair through the state machine and size or clear its book."""
+        cfg = self.config
+        today = history.iloc[-1]
+        book = self.books[_key(p)]
+        z = pair_zscore(p, today[p.a], today[p.b])
+        could_change = book.pos != 0 or (book.armed and abs(z) > cfg.entry_z)
+        state = self._risk_state(history, p) if could_change and np.isfinite(z) else NORMAL
+        pos, armed, event = next_position(book.pos, book.armed, z, state, cfg.entry_z, cfg.exit_z, cfg.stop_z)
+        book.armed = armed
+        if book.pos and not pos:
+            self._close(_key(p), book, event or "exit", iso)
+        if event == "entry":
+            wa, wb = leg_weights(pos, p.beta, cfg.top_k)
+            book.shares_a = wa * equity / today[p.a]
+            book.shares_b = wb * equity / today[p.b]
+            book.entry_date = iso
+            book.entry_fill_date = book.entry_price_a = book.entry_price_b = None
+        elif pos == 0:
+            book.shares_a = book.shares_b = 0.0
+            book.entry_date = None
+            book.entry_fill_date = book.entry_price_a = book.entry_price_b = None
+        book.pos = pos
+        if event:
+            events.append({"pair": _key(p), "event": event, "z": None if np.isnan(z) else z})
+
     def step(
         self, date, history: pd.DataFrame, eligible: Collection[str] | None = None
     ) -> StepReport:
@@ -165,7 +237,6 @@ class StatArbBot:
         if history.empty or history.index[-1] != date:
             raise ValueError(f"no prices for {date.date()}")
         iso = str(date.date())
-        today = history.iloc[-1]
         # Delisted names keep their last close, so their legs can still be closed.
         marks = {str(t): float(v) for t, v in history.ffill().iloc[-1].items()}
 
@@ -174,46 +245,15 @@ class StatArbBot:
         closed = self._settle(iso, marks)
         events: list[dict[str, Any]] = []
 
-        # A selection that finds no pairs is not retried until the next period
-        # (same as the backtest), so an empty book is a decision, not a gap.
-        if self.days_in_period >= cfg.reselect_every and len(history) >= cfg.formation_days:
-            for key, book in self.books.items():
-                if book.pos:
-                    events.append({"pair": key, "event": "period_close", "z": None})
-                    self._close(key, book, "period_close", iso)
-            self.pairs = pairs_from_frame(self._reselect(history, eligible))
-            self.books = {_key(p): PairBook() for p in self.pairs}
-            self.days_in_period = 0
-            events.append({"pair": "*", "event": "reselect", "z": None,
-                           "detail": ", ".join(self.books) or "no pairs"})
+        self._reselect_if_due(history, eligible, iso, events)
 
         target: dict[str, float] = {}
         model_weights: dict[str, float] = {}
         for p in self.pairs:
+            self._step_pair(p, history, equity, iso, events)
             book = self.books[_key(p)]
-            z = pair_zscore(p, today[p.a], today[p.b])
-            could_change = book.pos != 0 or (book.armed and abs(z) > cfg.entry_z)
-            state = self._risk_state(history, p) if could_change and np.isfinite(z) else NORMAL
-            pos, armed, event = next_position(book.pos, book.armed, z, state,
-                                              cfg.entry_z, cfg.exit_z, cfg.stop_z)
-            book.armed = armed
-            if book.pos and not pos:
-                self._close(_key(p), book, event or "exit", iso)
-            if event == "entry":
-                wa, wb = leg_weights(pos, p.beta, cfg.top_k)
-                book.shares_a = wa * equity / today[p.a]
-                book.shares_b = wb * equity / today[p.b]
-                book.entry_date = iso
-                book.entry_fill_date = book.entry_price_a = book.entry_price_b = None
-            elif pos == 0:
-                book.shares_a = book.shares_b = 0.0
-                book.entry_date = None
-                book.entry_fill_date = book.entry_price_a = book.entry_price_b = None
-            book.pos = pos
-            if event:
-                events.append({"pair": _key(p), "event": event, "z": None if np.isnan(z) else z})
-            if pos:
-                wa, wb = leg_weights(pos, p.beta, cfg.top_k)
+            if book.pos:
+                wa, wb = leg_weights(book.pos, p.beta, cfg.top_k)
                 model_weights[p.a] = model_weights.get(p.a, 0.0) + wa
                 model_weights[p.b] = model_weights.get(p.b, 0.0) + wb
                 target[p.a] = target.get(p.a, 0.0) + book.shares_a
