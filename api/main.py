@@ -53,6 +53,7 @@ from quantlab import securities
 from quantlab.bot import store as bot_store
 from quantlab.db import init_db, session_scope
 from quantlab.db import repository as repo
+from quantlab.db.models import ApiPrice
 from quantlab.engine import ffill_within_life, run_backtest
 from quantlab.metrics import drawdown, performance_summary
 from quantlab.research.pairs import scan_pairs
@@ -203,7 +204,9 @@ def _with_benchmark(session: Session, run) -> BacktestDetail:
     detail = BacktestDetail.model_validate(run)
     if not run.benchmark_ticker or not run.points:
         return detail
-    px = repo.load_prices(session, [run.benchmark_ticker], run.start_date, run.end_date)
+    px = repo.load_prices(session, [run.benchmark_ticker], run.start_date, run.end_date, ApiPrice)
+    if px.empty:  # runs saved before the API had its own price table
+        px = repo.load_prices(session, [run.benchmark_ticker], run.start_date, run.end_date)
     if px.empty:
         return detail
     dates = pd.DatetimeIndex([p.date for p in run.points])
@@ -220,7 +223,7 @@ def health() -> dict:
 
 @app.post("/tickers/check", response_model=TickerCheckResponse)
 def check_tickers(req: TickerCheckRequest, session: SessionDep):
-    stored = set(repo.price_coverage(session, req.symbols))
+    stored = set(repo.price_coverage(session, req.symbols)) | set(repo.price_coverage(session, req.symbols, ApiPrice))
     now = time.monotonic()
     results: dict[str, bool | None] = {}
     unknown: list[str] = []
@@ -282,7 +285,7 @@ def create_backtest(req: BacktestRequest, session: SessionDep):
 
     wanted = req.tickers + ([req.benchmark] if req.benchmark else [])
     try:
-        all_prices = repo.get_prices(session, wanted, str(req.start), str(req.end))
+        all_prices = repo.get_prices(session, wanted, str(req.start), str(req.end), table=ApiPrice)
         prices = ffill_within_life(all_prices[req.tickers])
         result = run_backtest(prices, fn(prices, **req.params), req.cost_rate)
     except (ValueError, TypeError) as exc:
@@ -350,7 +353,7 @@ def get_backtest(run_id: int, session: SessionDep):
 @app.post("/research/pairs", response_model=PairScanResponse, dependencies=[Depends(heavy_slot)])
 def pair_scan(req: PairScanRequest, session: SessionDep):
     tickers = [t.upper() for t in req.tickers]
-    prices = repo.get_prices(session, tickers, str(req.start), str(req.end), allow_missing=True)
+    prices = repo.get_prices(session, tickers, str(req.start), str(req.end), allow_missing=True, table=ApiPrice)
     skipped = [t for t in tickers if t not in prices.columns]
     if prices.shape[1] < 2:
         raise HTTPException(422, f"Need price data for at least 2 tickers (none for: {', '.join(skipped)})")

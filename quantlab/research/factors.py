@@ -47,6 +47,7 @@ def information_coefficient(
 
 
 def ic_summary(ic: pd.Series) -> dict[str, float]:
+    """Public library API: not called by the app or the published studies."""
     ic = ic.dropna()
     mean, std = ic.mean(), ic.std()
     return {

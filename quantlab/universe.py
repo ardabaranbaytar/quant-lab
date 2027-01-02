@@ -12,9 +12,13 @@ membership spell: ``ticker, start_date, end_date`` (end empty = still in).
 
 from __future__ import annotations
 
+import logging
+import time
 from pathlib import Path
 
 import pandas as pd
+
+log = logging.getLogger(__name__)
 
 SP500_SPELLS_URL = (
     "https://raw.githubusercontent.com/fja05680/sp500/master/sp500_ticker_start_end.csv"
@@ -22,20 +26,36 @@ SP500_SPELLS_URL = (
 DEFAULT_CACHE = Path(".cache/universe/sp500_ticker_start_end.csv")
 
 
+def _is_current(path: Path, max_age_days: float | None) -> bool:
+    return max_age_days is None or time.time() - path.stat().st_mtime < max_age_days * 86400
+
+
 def _yahoo_symbol(ticker: str) -> str:
     return ticker.replace(".", "-").upper()
 
 
-def load_sp500_spells(cache: Path | str | None = DEFAULT_CACHE, refresh: bool = False) -> pd.DataFrame:
-    """Membership spells with Yahoo-style tickers (BRK.B -> BRK-B)."""
+def load_sp500_spells(
+    cache: Path | str | None = DEFAULT_CACHE, refresh: bool = False, max_age_days: float | None = None
+) -> pd.DataFrame:
+    """Membership spells with Yahoo-style tickers (BRK.B -> BRK-B).
+
+    ``max_age_days`` re-downloads an older cache and falls back to it if that fails.
+    """
     path = Path(cache) if cache else None
-    if path is not None and path.exists() and not refresh:
+    if path is not None and path.exists() and not refresh and _is_current(path, max_age_days):
         raw = pd.read_csv(path)
     else:
-        raw = pd.read_csv(SP500_SPELLS_URL)
-        if path is not None:
-            path.parent.mkdir(parents=True, exist_ok=True)
-            raw.to_csv(path, index=False)
+        try:
+            raw = pd.read_csv(SP500_SPELLS_URL)
+        except (OSError, ValueError):
+            if path is None or not path.exists() or refresh:
+                raise
+            log.warning("membership download failed; using the cached file", exc_info=True)
+            raw = pd.read_csv(path)
+        else:
+            if path is not None:
+                path.parent.mkdir(parents=True, exist_ok=True)
+                raw.to_csv(path, index=False)
     return normalise_spells(raw)
 
 
@@ -87,17 +107,36 @@ SP500_WIKI_URL = "https://en.wikipedia.org/wiki/List_of_S%26P_500_companies"
 GICS_CACHE = Path(".cache/universe/sp500_gics.csv")
 
 
-def load_sp500_gics(cache: Path | str | None = GICS_CACHE, refresh: bool = False) -> pd.DataFrame:
+def load_sp500_gics(
+    cache: Path | str | None = GICS_CACHE, refresh: bool = False, max_age_days: float | None = None
+) -> pd.DataFrame:
     """Current constituents' GICS sector / sub-industry (Wikipedia).
 
     Caveat: only *current* members are classified, so removed companies
     cannot be grouped — a residual survivorship bias for sector-based pairs.
     """
     path = Path(cache) if cache else None
+    cached = None
     if path is not None and path.exists() and not refresh:
         cached = pd.read_csv(path)
-        if "company" in cached.columns:
+        if "company" not in cached.columns:
+            cached = None
+        elif _is_current(path, max_age_days):
             return cached
+    try:
+        out = _download_gics()
+    except (OSError, ValueError, KeyError):
+        if cached is None:
+            raise
+        log.warning("GICS download failed; using the cached file", exc_info=True)
+        return cached
+    if path is not None:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        out.to_csv(path, index=False)
+    return out
+
+
+def _download_gics() -> pd.DataFrame:
     import io
 
     import requests
@@ -113,9 +152,6 @@ def load_sp500_gics(cache: Path | str | None = GICS_CACHE, refresh: bool = False
         "sector": table["GICS Sector"],
         "sub_industry": table["GICS Sub-Industry"],
     })
-    if path is not None:
-        path.parent.mkdir(parents=True, exist_ok=True)
-        out.to_csv(path, index=False)
     return out
 
 

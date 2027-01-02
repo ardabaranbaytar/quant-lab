@@ -53,6 +53,8 @@ def walk_forward(
 
     Strategies are causal, so weights for a window are computed on all prices
     up to the window's end (which provides indicator warm-up) and then sliced.
+
+    Public library API: exercised by the tests, not called by the app or the published studies.
     """
     fixed_params = fixed_params or {}
     candidates = param_grid(grid)

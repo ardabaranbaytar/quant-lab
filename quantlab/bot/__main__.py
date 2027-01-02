@@ -31,14 +31,17 @@ def last_completed_session(now: pd.Timestamp | None = None) -> pd.Timestamp:
     return today if (now.hour, now.minute) >= (16, 15) else today - pd.Timedelta(days=1)
 
 
+UNIVERSE_MAX_AGE_DAYS = 7
+
+
 def _run(args: argparse.Namespace) -> None:
     from quantlab.universe import load_sp500_gics, load_sp500_spells, members_on
 
-    spells = load_sp500_spells(refresh=args.refresh_universe)
+    spells = load_sp500_spells(refresh=args.refresh_universe, max_age_days=UNIVERSE_MAX_AGE_DAYS)
     with session_scope() as s:
         bot = store.load_bot(s, args.name)
+        gics = load_sp500_gics(refresh=args.refresh_universe, max_age_days=UNIVERSE_MAX_AGE_DAYS)
         if bot is None:
-            gics = load_sp500_gics(refresh=args.refresh_universe)
             config = BotConfig(groups=dict(zip(gics["ticker"], gics["sub_industry"])),
                                companies=dict(zip(gics["ticker"], gics["company"])),
                                capital=args.capital, break_monitor=not args.no_monitor)
@@ -46,13 +49,20 @@ def _run(args: argparse.Namespace) -> None:
         else:
             assert bot.last_date is not None
             config, first = bot.config, bot.last_date
+            # New members join the universe; removed ones stay and are filtered by ``eligible``.
+            config.groups = {**config.groups, **dict(zip(gics["ticker"], gics["sub_industry"]))}
+            config.companies = {**(config.companies or {}), **dict(zip(gics["ticker"], gics["company"]))}
+            store.update_config(s, args.name, config)
         end = min(pd.Timestamp(args.until), last_completed_session()) if args.until else last_completed_session()
         hist_start = first - pd.tseries.offsets.BDay(config.formation_days + 40)
         # Always re-fetch the recent tail: new closes + any intraday bar stored earlier.
+        adjustments: dict[str, float] = {}
         repo.refresh_prices(s, list(config.groups), str((first - pd.Timedelta(days=10)).date()),
-                            str(end.date()))
+                            str(end.date()), adjustments=adjustments)
         prices = repo.get_prices(s, list(config.groups), str(hist_start.date()),
-                                 str((end + pd.Timedelta(days=1)).date()), allow_missing=True)
+                                 str((end + pd.Timedelta(days=1)).date()), allow_missing=True,
+                                 adjustments=adjustments)
+        store.apply_adjustments(s, args.name, adjustments)
         prices = ffill_within_life(prices.loc[:end])
         reports = run_bot(s, args.name, prices, None if bot else config, start=first, until=end,
                           eligible=lambda d: set(members_on(spells, d)))
@@ -61,8 +71,8 @@ def _run(args: argparse.Namespace) -> None:
         print(f"{r.date.date()}  equity {r.equity:>12,.0f}  open pairs {r.open_pairs:2d}  "
               f"orders {len(r.orders):2d}  {evs}")
     if not reports:
-        print(f"up to date: no trading day to process after {first.date()} "
-              f"(last completed close: {end.date()}); weekends and holidays have no close")
+        print(f"nothing processed after {first.date()} (last completed close: {end.date()}): "
+              "no new close (weekends and holidays have none), or quotes are still missing (see warning)")
 
 
 def _status(args: argparse.Namespace) -> None:

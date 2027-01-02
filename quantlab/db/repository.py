@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 import math
 from collections.abc import Callable, Iterable, Sequence
 from typing import Any, cast
@@ -12,6 +13,7 @@ from sqlalchemy.engine import CursorResult
 from sqlalchemy.orm import Session
 
 from quantlab.db.models import (
+    ApiPrice,
     BacktestPoint,
     BacktestRun,
     CompanyCik,
@@ -23,32 +25,33 @@ from quantlab.db.models import (
 from quantlab.engine import BacktestResult
 from quantlab.metrics import drawdown
 
+log = logging.getLogger(__name__)
+
+PriceTable = type[Price] | type[ApiPrice]
+# Relative change of an already stored close that means the source re-based the series (split, dividend).
+REBASE_TOLERANCE = 1e-4
+
 # ----------------------------------------------------------------- prices
 
 
-def save_prices(session: Session, prices: pd.DataFrame) -> int:
-    """Replace stored prices for the tickers/date span in ``prices``."""
+def save_prices(session: Session, prices: pd.DataFrame, table: PriceTable = Price) -> int:
+    """Insert or replace the (ticker, date) closes present in ``prices``; other stored rows are kept."""
     long = cast(pd.Series, prices.stack(future_stack=True)).dropna().rename("close").reset_index()
     long.columns = ["date", "ticker", "close"]
     if long.empty:
         return 0
     long["date"] = pd.to_datetime(long["date"]).dt.date
-    session.execute(
-        delete(Price).where(
-            Price.ticker.in_(prices.columns.tolist()),
-            Price.date >= long["date"].min(),
-            Price.date <= long["date"].max(),
-        )
-    )
+    for ticker, rows in long.groupby("ticker"):
+        session.execute(delete(table).where(table.ticker == str(ticker), table.date.in_(rows["date"].tolist())))
     records = cast(list[dict[str, Any]], long.to_dict("records"))
-    session.execute(insert(Price), records)
+    session.execute(insert(table), records)
     return len(long)
 
 
-def load_prices(session: Session, tickers: Iterable[str], start, end) -> pd.DataFrame:
+def load_prices(session: Session, tickers: Iterable[str], start, end, table: PriceTable = Price) -> pd.DataFrame:
     rows = session.execute(
-        select(Price.date, Price.ticker, Price.close).where(
-            Price.ticker.in_(list(tickers)), Price.date >= start, Price.date <= end
+        select(table.date, table.ticker, table.close).where(
+            table.ticker.in_(list(tickers)), table.date >= start, table.date <= end
         )
     ).all()
     if not rows:
@@ -154,6 +157,7 @@ def save_company_cik(session: Session, table: pd.DataFrame) -> int:
 
 
 def load_company_cik(session: Session) -> pd.DataFrame:
+    """Public library API: not called by the app or the published studies."""
     rows = session.execute(select(CompanyCik.ticker, CompanyCik.cik, CompanyCik.name, CompanyCik.sic, CompanyCik.method)).all()
     return pd.DataFrame(rows, columns=["ticker", "cik", "name", "sic", "method"]).sort_values("ticker").reset_index(drop=True)
 
@@ -177,7 +181,10 @@ def save_fundamentals(session: Session, facts: pd.DataFrame) -> int:
 
 
 def load_fundamentals(session: Session, ciks: Iterable[int] | None = None) -> pd.DataFrame:
-    """Stored statement numbers (columns cik, tag, ddate, qtrs, filed, value, form); every company when ``ciks`` is None."""
+    """Stored statement numbers (columns cik, tag, ddate, qtrs, filed, value, form); every company when ``ciks`` is None.
+
+    Public library API: exercised by the tests, not called by the app or the published studies.
+    """
     query = select(Fundamental.cik, Fundamental.tag, Fundamental.ddate, Fundamental.qtrs, Fundamental.filed, Fundamental.value, Fundamental.form)
     if ciks is not None:
         query = query.where(Fundamental.cik.in_([int(c) for c in ciks]))
@@ -197,13 +204,66 @@ def history_coverage(session: Session) -> pd.DataFrame:
     return out.sort_values("ticker").reset_index(drop=True)
 
 
-def price_coverage(session: Session, tickers: Iterable[str]) -> dict[str, tuple]:
+def price_coverage(session: Session, tickers: Iterable[str], table: PriceTable = Price) -> dict[str, tuple]:
     rows = session.execute(
-        select(Price.ticker, func.min(Price.date), func.max(Price.date))
-        .where(Price.ticker.in_(list(tickers)))
-        .group_by(Price.ticker)
+        select(table.ticker, func.min(table.date), func.max(table.date))
+        .where(table.ticker.in_(list(tickers)))
+        .group_by(table.ticker)
     ).all()
     return {t: (lo, hi) for t, lo, hi in rows}
+
+
+def _store_consistent(
+    session: Session,
+    fresh: pd.DataFrame,
+    fetch: Callable[[list[str], str, str], pd.DataFrame],
+    table: PriceTable,
+    adjustments: dict[str, float] | None,
+) -> int:
+    """Store ``fresh`` without ever mixing two adjustment bases in one ticker's series.
+
+    A ticker whose stored closes differ from the fresh ones has been re-based by the
+    source, so its whole stored span is downloaded again. If that fails, the old
+    series is left untouched. ``adjustments`` receives new / old for each re-based ticker.
+    """
+    if fresh.empty:
+        return 0
+    fresh = fresh.copy()
+    fresh.index = pd.DatetimeIndex(fresh.index)
+    tickers = [str(t) for t in fresh.columns]
+    stored = load_prices(session, tickers, fresh.index.min().date(), fresh.index.max().date(), table)
+    rebased: dict[str, float] = {}
+    for t in tickers:
+        if t not in stored.columns:
+            continue
+        both = pd.concat([stored[t], fresh[t]], axis=1, keys=["old", "new"]).dropna()
+        moves = both["new"] / both["old"]
+        # A split or dividend moves every older close; a corrected last bar moves only itself.
+        # Open positions are on the basis of the newest stored bar, so that one gives the ratio.
+        if len(moves) and abs(moves.iloc[0] - 1) > REBASE_TOLERANCE:
+            rebased[t] = float(moves.iloc[-1])
+    written = save_prices(session, fresh.drop(columns=list(rebased)), table)
+    if not rebased:
+        return written
+
+    coverage = price_coverage(session, rebased, table)
+    first = min(coverage[t][0] for t in rebased)
+    last = max(max(coverage[t][1] for t in rebased), fresh.index.max().date())
+    try:
+        full = fetch(sorted(rebased), str(first), str(last + pd.Timedelta(days=1)))
+    except ValueError:
+        full = pd.DataFrame()
+    full.index = pd.DatetimeIndex(full.index)
+    for t, ratio in rebased.items():
+        column = full[t].dropna() if t in full.columns else pd.Series(dtype=float)
+        if column.empty or column.index[0] > pd.Timestamp(coverage[t][0]) + pd.Timedelta(days=5):
+            log.warning("%s was re-based but its history could not be reloaded; keeping the old series", t)
+            continue
+        session.execute(delete(table).where(table.ticker == t))
+        written += save_prices(session, column.to_frame(t), table)
+        if adjustments is not None and abs(ratio - 1) > REBASE_TOLERANCE:
+            adjustments[t] = ratio
+    return written
 
 
 def get_prices(
@@ -213,6 +273,8 @@ def get_prices(
     end: str,
     fetch: Callable[[list[str], str, str], pd.DataFrame] | None = None,
     allow_missing: bool = False,
+    table: PriceTable = Price,
+    adjustments: dict[str, float] | None = None,
 ) -> pd.DataFrame:
     """Serve prices from the DB, downloading tickers whose history is missing.
 
@@ -221,7 +283,7 @@ def get_prices(
     """
     tickers = sorted({t.upper() for t in tickers})
     start_d, end_d = pd.Timestamp(start).date(), pd.Timestamp(end).date()
-    coverage = price_coverage(session, tickers)
+    coverage = price_coverage(session, tickers, table)
     tolerance = pd.Timedelta(days=5)  # weekends/holidays at the edges
     missing = [
         t
@@ -231,14 +293,19 @@ def get_prices(
         or pd.Timestamp(coverage[t][1]) + tolerance < pd.Timestamp(end_d)
     ]
     if missing:
+        # Download the union of the stored and the requested span, so a series stays one download.
+        stored = [coverage[t] for t in missing if t in coverage]
+        first = min([start_d, *(lo for lo, _ in stored)])
+        last = max([end_d, *(hi + pd.Timedelta(days=1) for _, hi in stored)])
+        source = fetch or _fetch_yahoo
         try:
-            save_prices(session, (fetch or _fetch_yahoo)(missing, start, end))
+            _store_consistent(session, source(missing, str(first), str(last)), source, table, adjustments)
             session.flush()
         except ValueError:
             if not allow_missing:
                 raise
 
-    prices = load_prices(session, tickers, start_d, end_d)
+    prices = load_prices(session, tickers, start_d, end_d, table)
     absent = [t for t in tickers if t not in prices.columns]
     if absent and not allow_missing:
         raise ValueError(f"No price data for: {', '.join(absent)}")
@@ -251,6 +318,7 @@ def refresh_prices(
     start: str,
     end: str,
     fetch: Callable[[list[str], str, str], pd.DataFrame] | None = None,
+    adjustments: dict[str, float] | None = None,
 ) -> int:
     """Re-download closes in [start, end] and replace what is stored.
 
@@ -260,11 +328,12 @@ def refresh_prices(
     the market was open. Rows after ``end`` are never stored.
     """
     tickers = sorted({t.upper() for t in tickers})
+    source = fetch or _fetch_yahoo
     try:
-        fresh = (fetch or _fetch_yahoo)(tickers, start, str((pd.Timestamp(end) + pd.Timedelta(days=1)).date()))
+        fresh = source(tickers, start, str((pd.Timestamp(end) + pd.Timedelta(days=1)).date()))
     except ValueError:  # no rows at all in the window (e.g. a long holiday)
         return 0
-    n = save_prices(session, fresh.loc[: pd.Timestamp(end)])
+    n = _store_consistent(session, fresh.loc[: pd.Timestamp(end)], source, Price, adjustments)
     session.flush()
     return n
 

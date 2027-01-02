@@ -22,6 +22,16 @@ class Price(Base):
     close: Mapped[float] = mapped_column(Double, nullable=False)
 
 
+class ApiPrice(Base):
+    """Closes downloaded for public API requests, kept apart from ``prices`` so visitors cannot change what the bot reads."""
+
+    __tablename__ = "api_prices"
+
+    ticker: Mapped[str] = mapped_column(String(16), primary_key=True)
+    date: Mapped[date] = mapped_column(Date, primary_key=True)
+    close: Mapped[float] = mapped_column(Double, nullable=False)
+
+
 class PriceHistory(Base):
     """Long daily history for research (adjusted close), kept apart from ``prices`` so the paper bot never reads it."""
 
